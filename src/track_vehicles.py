@@ -1,6 +1,7 @@
 
 from pathlib import Path
 from collections import defaultdict
+import csv
 
 import cv2
 from ultralytics import YOLO
@@ -8,12 +9,19 @@ from ultralytics import YOLO
 # Project paths
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 
-VIDEO_PATH = PROJECT_DIR / "data" / "videos" / "4K camera example for Traffic Monitoring Road.mp4"
+VIDEO_PATH = (
+    PROJECT_DIR / "data" / "videos" /
+    "4K camera example for Traffic Monitoring Road.mp4"
+)
 
 OUTPUT_DIR = PROJECT_DIR / "outputs"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 OUTPUT_PATH = OUTPUT_DIR / "tracked_traffic.mp4"
+CSV_PATH = OUTPUT_DIR / "line_crossing_counts.csv"
+
+# Virtual counting line (adjust after checking the video)
+LINE_Y = 450
 
 # Load YOLO model
 model = YOLO("yolo11n.pt")
@@ -26,18 +34,33 @@ vehicle_classes = {
     7: "Truck"
 }
 
-# Store unique vehicle IDs
+# Existing unique tracking counts
 tracked_vehicles = defaultdict(set)
+
+# Previous position of each tracked vehicle
+previous_positions = {}
+
+# Prevent duplicate crossing counts
+crossed_vehicle_ids = set()
+
+# Direction-wise counts
+crossing_counts = defaultdict(int)
+
+# Crossing event records
+crossing_events = []
 
 # Open video
 cap = cv2.VideoCapture(str(VIDEO_PATH))
 
 if not cap.isOpened():
-    raise RuntimeError("Could not open video")
+    raise RuntimeError(f"Could not open video: {VIDEO_PATH}")
 
 fps = cap.get(cv2.CAP_PROP_FPS)
 width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
 height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+
+if fps <= 0:
+    raise RuntimeError("Invalid video FPS")
 
 # Create output video
 fourcc = cv2.VideoWriter_fourcc(*"mp4v")
@@ -45,7 +68,12 @@ writer = cv2.VideoWriter(
     str(OUTPUT_PATH), fourcc, fps, (width, height)
 )
 
-print("Starting vehicle tracking...")
+if not writer.isOpened():
+    raise RuntimeError("Could not create output video")
+
+frame_number = 0
+
+print("Starting vehicle tracking and line crossing detection...")
 
 while cap.isOpened():
 
@@ -53,6 +81,9 @@ while cap.isOpened():
 
     if not success:
         break
+
+    frame_number += 1
+    video_time = frame_number / fps
 
     # Detect and track vehicles
     results = model.track(
@@ -65,6 +96,25 @@ while cap.isOpened():
     )
 
     result = results[0]
+
+    # Draw virtual counting line
+    cv2.line(
+        frame,
+        (0, LINE_Y),
+        (width, LINE_Y),
+        (0, 0, 255),
+        3
+    )
+
+    cv2.putText(
+        frame,
+        "VIRTUAL COUNTING LINE",
+        (20, LINE_Y - 12),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.7,
+        (0, 0, 255),
+        2
+    )
 
     if result.boxes is not None and result.boxes.id is not None:
 
@@ -85,9 +135,61 @@ while cap.isOpened():
 
             x1, y1, x2, y2 = map(int, box)
 
+            # Bottom-center point of vehicle
+            center_x = int((x1 + x2) / 2)
+            bottom_y = int(y2)
+
+            # Check whether this vehicle crossed the line
+            if track_id in previous_positions:
+
+                previous_y = previous_positions[track_id]
+
+                if track_id not in crossed_vehicle_ids:
+
+                    direction = None
+
+                    if previous_y < LINE_Y <= bottom_y:
+                        direction = "Downward"
+
+                    elif previous_y > LINE_Y >= bottom_y:
+                        direction = "Upward"
+
+                    if direction is not None:
+
+                        crossed_vehicle_ids.add(track_id)
+
+                        crossing_counts[(vehicle_name, direction)] += 1
+
+                        crossing_events.append({
+                            "frame": frame_number,
+                            "time_seconds": round(video_time, 2),
+                            "vehicle_id": track_id,
+                            "vehicle_type": vehicle_name,
+                            "direction": direction
+                        })
+
+                        print(
+                            f"{vehicle_name} ID:{track_id} "
+                            f"crossed {direction}"
+                        )
+
+            previous_positions[track_id] = bottom_y
+
+            # Draw bounding box
             cv2.rectangle(
-                frame, (x1, y1), (x2, y2),
-                (0, 255, 0), 2
+                frame,
+                (x1, y1),
+                (x2, y2),
+                (0, 255, 0),
+                2
+            )
+
+            cv2.circle(
+                frame,
+                (center_x, bottom_y),
+                5,
+                (255, 0, 0),
+                -1
             )
 
             cv2.putText(
@@ -100,11 +202,43 @@ while cap.isOpened():
                 2
             )
 
+    # Display crossing count
+    total_crossings = len(crossed_vehicle_ids)
+
+    cv2.putText(
+        frame,
+        f"Total Crossings: {total_crossings}",
+        (20, 40),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.8,
+        (255, 255, 255),
+        2
+    )
+
     writer.write(frame)
 
 # Release resources
 cap.release()
 writer.release()
+
+# Save crossing events to CSV
+with open(CSV_PATH, "w", newline="", encoding="utf-8") as file:
+
+    fieldnames = [
+        "frame",
+        "time_seconds",
+        "vehicle_id",
+        "vehicle_type",
+        "direction"
+    ]
+
+    csv_writer = csv.DictWriter(
+        file,
+        fieldnames=fieldnames
+    )
+
+    csv_writer.writeheader()
+    csv_writer.writerows(crossing_events)
 
 # Print unique vehicle counts
 print("\n========== UNIQUE VEHICLE COUNT ==========")
@@ -114,8 +248,23 @@ for name in vehicle_classes.values():
 
 total = sum(len(ids) for ids in tracked_vehicles.values())
 
-print("------------------------------------------")
-print("TOTAL UNIQUE VEHICLES:", total)
-print("==========================================")
+print("TOTAL UNIQUE TRACKED VEHICLES:", total)
 
-print("\nTracked video saved to:", OUTPUT_PATH)
+# Print line crossing counts
+print("\n========== LINE CROSSING COUNTS ==========")
+
+for name in vehicle_classes.values():
+
+    downward = crossing_counts[(name, "Downward")]
+    upward = crossing_counts[(name, "Upward")]
+
+    print(
+        f"{name}: Downward={downward}, "
+        f"Upward={upward}, Total={downward + upward}"
+    )
+
+print("------------------------------------------")
+print("TOTAL LINE CROSSINGS:", len(crossed_vehicle_ids))
+print("Tracked video saved to:", OUTPUT_PATH)
+print("Crossing CSV saved to:", CSV_PATH)
+print("==========================================")

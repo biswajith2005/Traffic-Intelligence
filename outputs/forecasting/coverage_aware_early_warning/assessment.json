@@ -1,0 +1,11 @@
+{
+  "start": "2012-05-31 07:10:00",
+  "end": "2012-06-04 04:45:00",
+  "origins": 1107,
+  "eligible": 167543,
+  "joint": 182131,
+  "positive": 6439,
+  "ambiguous": 155,
+  "no_origin": 70,
+  "episodes": 1930
+}

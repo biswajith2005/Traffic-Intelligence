@@ -1287,3 +1287,162 @@ $env:MPLCONFIGDIR = Join-Path $env:TEMP "metr-la-mpl"
 The models/forecasting/coverage_aware_duration stem holds .pt weights, calibration and reference checks, .json training configuration and .npz sensor means. Under outputs/forecasting/coverage_aware_duration, duration.csv, coverage.csv, recovery.csv and current_state.csv have corresponding _robustness.csv summaries. See training_history.csv, training.json, assessment.json, error_distribution.png and robustness.png.
 
 The Task 11 isolated full-suite command passed all 89 tests in 18.48 seconds. The six new tests include three synthetic logic tests, one real block separation check and two saved-model tests on constructed inputs. Legacy split checks use a synthetic tail. Fresh-process evaluation and an independent forward scan verified the assessment durations. A separate public-interface reload reproduced errors and state AP at full coverage and the original 50% mask. Both plots verified. All 150 pre-existing model and output SHA-256 hashes matched.
+
+## Model Improvement 5 — Coverage-aware onset warning reliability
+
+### Recommendation and semantics
+
+For the research comparison, retain simple thresholding of the frozen Improvement 3 **raw** probabilities at **0.119**, inclusive. This threshold was selected separately from the Task 12 XGBoost control at .120. Raw means sigmoid probabilities before the later calibration mappings, never raw logits. This is a recall-oriented operating point. False positives at hidden locations are substantial. No deployment threshold, model freeze or final evaluation was performed.
+
+Improvement 1's frozen dropout attention supplies Improvement 3's features. The warning rule uses q = probability of High now, c = probability of any High within six steps conditional on non-High now, and j = (1−q)c. Improvement 4's Medium-or-High head is not a substitute for q and is unused. Visibility combines genuine observation flags with the external mask before encoding.
+
+- Observed Low or Medium uses c. Observed High returns already_severe with no onset score.
+- Hidden sensors and naturally missing origins with some network history use j. Current state is explicitly estimated, with estimated_high at q ≥ .5 and estimated_non_high otherwise. This descriptive flag is separate from the decision. A location can plausibly be severe already and still carry joint onset risk. No hidden observation establishes eligibility.
+- A completely unavailable network history yields insufficient_data with no score or threshold and prediction_valid false. No historical probability is represented as a live decision.
+
+### Chronological design
+
+Reused Task 12's two post-calibration validation blocks. Selection uses May 27 07:10 through May 31 07:05, 2012 (1,135 origins from 08:05 through 06:35). Subsequent assessment uses May 31 07:10 through June 4 04:45 (1,107 origins from 08:05 through 04:15). Each has separate 12-step histories and six-step targets. No windows cross the cut. Policies reset at each block and mask.
+
+Task 11 and Improvement 3 calibrated on earlier validation dates through May 27 07:05. Both later blocks previously appeared in Task 11 and Improvements 3–4 assessments. Task 12 selected controls on the first and assessed on the second. Earlier speed, severity, duration and missing-sensor studies evaluated validation data, and both attention checkpoints used validation for selection. Task 8 masks and seeds 101–105 have been studied before. These are reused development results. Overlapping windows and repeated scenarios are correlated. No test split was accessed for model evaluation.
+
+### Selection protocol
+
+A separate nested permutation (seed 505) hides 0, 52, 104 or 155 sensors. Each mask has 226,508 known joint outcomes, including 6,726 positives. Pool counts across the four masks. A genuine Low or Medium origin is positive if any future step is High, even with gaps. A negative needs six observed non-High steps. Already High is a structural negative for new onset, including at hidden sites. Missing origins and unresolved eligible futures are unscored. Ground truth is used solely for retrospective scoring.
+
+We searched inclusive cutoffs .001 to 1 in .001 increments on calibrated and raw scores. F2 = 5TP / (5TP + 4FN + FP). For separate thresholds we optimize pooled F-beta by iterating a ratio. Each group independently maximizes (1+beta²)TP minus the previous pooled score times the number of warnings. Higher thresholds win exact ties. Split uses observed versus latent state. Coverage chooses one shared cutoff per nominal outage level, mapped to the nearest external hidden percentage at the origin. We required an absolute .005 improvement over the simpler selection score to add complexity.
+
+| Probability | Strategy | Cutoffs in group order | Selection F2 | False per 1,000 |
+|---|---|---|---:|---:|
+| Raw | Shared | .119 | .61448 | 35.79 |
+| Raw | Observed / latent | .124 / .119 | .61484 | 35.11 |
+| Raw | 0 / 25 / 50 / 75% | .111 / .114 / .121 / .116 | .61511 | 36.71 |
+| Calibrated | Shared | .120 | .61438 | 37.04 |
+| Calibrated | Observed / latent | .128 / .120 | .61490 | 35.89 |
+| Calibrated | 0 / 25 / 50 / 75% | .117 / .119 / .121 / .122 | .61465 | 37.00 |
+
+The two shared scores were nearly tied. Neither extra thresholds nor calibration showed a material selection advantage. The simpler F1 alternative is raw .250 (selection F1 .54225). The absolute grid maximum F1 was .54314 at calibrated coverage cutoffs .278/.265/.250/.245. The high-precision alternative maximizes shared recall subject to at least 80% precision on selection, yielding raw .621. No assessment result changed these choices.
+
+### Causal policies
+
+Thresholding emits at every qualifying origin. Confirmation needs two successive qualifying origins. Hysteresis keeps an existing warning active down to 80% of its entry cutoff. Rising emits only at the start of an above-threshold run. Cooldown allows the next issuance after 15 minutes, skipping the two intervening five-minute origins. Observed High, abstention or a gap in consecutive timestamps resets relevant history. These rules track only past and current predictions. Scores measure emitted warnings rather than crediting silent cooldown steps.
+
+A temporal alternative needed at least .005 extra selection F2, no additional false positives and at most .01 absolute loss in both episode recall and the fraction of all evaluable episodes warned at least 15 minutes ahead. None qualified.
+
+| Selection policy | F2 | FP | Episode recall | ≥15 min among all episodes | Duplicates |
+|---|---:|---:|---:|---:|---:|
+| Threshold | .6145 | 32425 | .8631 | .4079 | 12681 |
+| Confirm | .5263 | 26258 | .6257 | .3472 | 10675 |
+| Hysteresis | .6133 | 35729 | .8700 | .4103 | 13040 |
+| Rising | .1645 | 6167 | .4891 | .1614 | 136 |
+| Cooldown | .3219 | 13263 | .7837 | .3856 | 2275 |
+
+### Assessment populations and controls
+
+There are 167,543 resolved eligible origins, 6,439 positive, plus 14,588 already High for 182,131 known joint outcomes. Confirmed already-High observations are valid non-alert decisions. Unknown futures and missing true origins are retained in operational volume but excluded from counts of correct and incorrect decisions. In windows.csv, tp/fp/tn/fn and precision, recall, F1, F2, FPR, FNR describe known cases with decisions. The system columns count an unavailable positive as a miss and treat abstention as no emitted warning for detection metrics. Coverage and abstention are explicit. False alarms per 1,000 below use all known joint observations, which differs from Task 12's eligible-only denominator. High FP is the subset of FP at already-High origins.
+
+No warning is a silent reference. Historical and XGBoost retain Task 12's .160 and .120 respectively and abstain without observed current state. Both deterministic references flag any forecast High unless already observed High. Their hidden predictions have no latent-state correction. Every method abstains on complete network outage. System recall then falls to zero while conditional metrics are undefined.
+
+| Hidden % | Method | Coverage | Issued | TP | FP | High FP | Precision | System recall | System F1 | System F2 | False/1,000 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | No warning | 1.000 | 0 | 0 | 0 | 0 | — | 0.000 | 0.000 | 0.000 | 0.00 |
+| 0 | Historical | 1.000 | 10440 | 4014 | 6239 | 0 | 0.391 | 0.623 | 0.481 | 0.557 | 34.26 |
+| 0 | XGBoost | 1.000 | 11058 | 4798 | 6008 | 0 | 0.444 | 0.745 | 0.556 | 0.656 | 32.99 |
+| 0 | Original attention | 1.000 | 1536 | 1245 | 123 | 0 | 0.910 | 0.193 | 0.319 | 0.230 | 0.68 |
+| 0 | Dropout attention | 1.000 | 1392 | 1038 | 80 | 0 | 0.928 | 0.161 | 0.275 | 0.193 | 0.44 |
+| 0 | Proposed | 1.000 | 12238 | 4905 | 5790 | 0 | 0.459 | 0.762 | 0.573 | 0.673 | 31.79 |
+| 25 | XGBoost | 0.748 | 8686 | 3790 | 4706 | 0 | 0.446 | 0.589 | 0.508 | 0.553 | 25.84 |
+| 25 | Proposed | 1.000 | 13270 | 4738 | 7071 | 1374 | 0.401 | 0.736 | 0.519 | 0.631 | 38.82 |
+| 50 | No warning | 1.000 | 0 | 0 | 0 | 0 | — | 0.000 | 0.000 | 0.000 | 0.00 |
+| 50 | Historical | 0.499 | 5714 | 2327 | 3301 | 0 | 0.413 | 0.361 | 0.386 | 0.371 | 18.12 |
+| 50 | XGBoost | 0.499 | 5838 | 2695 | 3024 | 0 | 0.471 | 0.419 | 0.443 | 0.428 | 16.60 |
+| 50 | Original attention | 1.000 | 2640 | 1016 | 1450 | 1303 | 0.412 | 0.158 | 0.228 | 0.180 | 7.96 |
+| 50 | Dropout attention | 1.000 | 6063 | 1483 | 4253 | 3791 | 0.259 | 0.230 | 0.244 | 0.235 | 23.35 |
+| 50 | Proposed | 1.000 | 14293 | 4561 | 8385 | 2447 | 0.352 | 0.708 | 0.471 | 0.589 | 46.04 |
+| 75 | XGBoost | 0.251 | 3005 | 1429 | 1509 | 0 | 0.486 | 0.222 | 0.305 | 0.249 | 8.29 |
+| 75 | Proposed | 1.000 | 16360 | 4296 | 10797 | 4651 | 0.285 | 0.667 | 0.399 | 0.526 | 59.28 |
+| 100 | XGBoost | 0.000 | 0 | 0 | 0 | 0 | — | 0.000 | 0.000 | 0.000 | 0.00 |
+| 100 | Proposed | 0.000 | 0 | 0 | 0 | 0 | — | 0.000 | 0.000 | 0.000 | 0.00 |
+
+With 104 hidden, the proposed confusion counts were 4,561 TP, 8,385 FP, 167,307 TN and 1,878 FN (FPR .0477, FNR .2917). Of 14,293 emitted warnings, 1,347 were unscorable. At hidden locations alone, 1,778 TP and 5,351 FP yielded .2494 precision and .6072 recall. Already-High locations caused 2,447 of those false alerts. On the same 82,627 resolved eligible visible observations, the proposed system detected 2,783 positives with 3,034 false alarms versus 2,695 and 3,024 for XGBoost. F2 was .7006 versus .6818. Coverage gains alone cannot establish better accuracy.
+
+### Episode-level detection and timing
+
+Reuse Task 12's bounded consecutive High runs. Medium or Low ends a run. Gaps never imply recovery. Exclude 155 ambiguous runs and 70 lacking a usable origin. A warning can credit only the first actual High in its horizon with no intervening missing reading. A detected episode receives credit once at its earliest valid warning. Additional qualifying warnings count as duplicates. Window leads exclude true positives whose exact onset is obscured by a gap. For example, with 104 hidden, 41 proposed true positives were uncertain. Mean uninterrupted window lead was 13.18 minutes and median 10. Episode percentages below are fractions of detected episodes. Recall uses all 1,930 evaluable episodes, including episodes at unavailable locations.
+
+| Hidden % | Method | Detected | Missed | Recall | Duplicates | Mean min | Median min | ≥5 | ≥10 | ≥15 | ≥20 | ≥25 | ≥30 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | XGBoost | 1853 | 77 | 0.960 | 2846 | 13.26 | 10 | 1.000 | 0.553 | 0.384 | 0.298 | 0.236 | 0.182 |
+| 0 | Proposed | 1812 | 118 | 0.939 | 2996 | 13.77 | 10 | 1.000 | 0.573 | 0.406 | 0.318 | 0.256 | 0.200 |
+| 25 | XGBoost | 1453 | 477 | 0.753 | 2253 | 13.29 | 10 | 1.000 | 0.559 | 0.389 | 0.297 | 0.233 | 0.180 |
+| 25 | Proposed | 1731 | 199 | 0.897 | 2912 | 13.97 | 10 | 1.000 | 0.581 | 0.416 | 0.329 | 0.260 | 0.207 |
+| 50 | XGBoost | 1080 | 850 | 0.560 | 1559 | 12.71 | 10 | 1.000 | 0.552 | 0.362 | 0.269 | 0.206 | 0.153 |
+| 50 | Proposed | 1632 | 298 | 0.846 | 2839 | 14.30 | 10 | 1.000 | 0.596 | 0.427 | 0.340 | 0.273 | 0.223 |
+| 75 | XGBoost | 586 | 1344 | 0.304 | 811 | 12.35 | 10 | 1.000 | 0.548 | 0.341 | 0.246 | 0.188 | 0.147 |
+| 75 | Proposed | 1523 | 407 | 0.789 | 2667 | 14.45 | 10 | 1.000 | 0.595 | 0.432 | 0.347 | 0.284 | 0.232 |
+
+At full availability the proposed system detected 41 fewer episodes than XGBoost despite higher window F2. At 104 hidden, it detected 571 of 813 hidden episodes and 1,061 of 1,117 visible episodes. XGBoost detected no hidden episodes and 1,080 visible ones.
+
+### Policy and threshold assessment at the original 50% mask
+
+Useful is the fraction of all evaluable episodes with at least 15 minutes of warning. The f1 row uses the simpler shared alternative and max_f1 uses the selection grid maximum.
+
+| Policy | Issued | FP | Precision | Recall | F1 | F2 | Episodes detected | Duplicates | Mean min | Useful |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Proposed | 14293 | 8385 | 0.352 | 0.708 | 0.471 | 0.589 | 1632 | 2839 | 14.30 | 0.361 |
+| f1 | 6767 | 3112 | 0.507 | 0.497 | 0.502 | 0.499 | 1273 | 1875 | 13.41 | 0.264 |
+| precision | 1767 | 337 | 0.807 | 0.219 | 0.344 | 0.256 | 753 | 632 | 10.66 | 0.111 |
+| confirm | 11707 | 7071 | 0.331 | 0.544 | 0.412 | 0.482 | 1148 | 2294 | 15.78 | 0.298 |
+| hysteresis | 15647 | 9423 | 0.333 | 0.731 | 0.458 | 0.590 | 1663 | 2944 | 14.32 | 0.366 |
+| rising | 2586 | 1314 | 0.446 | 0.164 | 0.240 | 0.188 | 996 | 33 | 11.00 | 0.161 |
+| cooldown | 5874 | 3315 | 0.378 | 0.313 | 0.343 | 0.324 | 1475 | 496 | 13.60 | 0.341 |
+| max_f1 | 7009 | 3288 | 0.496 | 0.503 | 0.499 | 0.502 | 1277 | 1910 | 13.52 | 0.266 |
+| raw_shared | 14293 | 8385 | 0.352 | 0.708 | 0.471 | 0.589 | 1632 | 2839 | 14.30 | 0.361 |
+| raw_split | 14158 | 8274 | 0.355 | 0.706 | 0.472 | 0.589 | 1632 | 2825 | 14.27 | 0.360 |
+| raw_coverage | 14095 | 8247 | 0.355 | 0.704 | 0.472 | 0.588 | 1623 | 2822 | 14.30 | 0.360 |
+| calibrated_shared | 14695 | 8670 | 0.347 | 0.714 | 0.467 | 0.589 | 1639 | 2864 | 14.32 | 0.363 |
+| calibrated_split | 14504 | 8508 | 0.350 | 0.711 | 0.469 | 0.590 | 1635 | 2850 | 14.31 | 0.361 |
+| calibrated_coverage | 14592 | 8595 | 0.348 | 0.712 | 0.467 | 0.589 | 1636 | 2854 | 14.32 | 0.363 |
+
+Confirmation's higher mean among survivors hides a cost. It lost 484 episodes and delayed 487 of the 1,148 shared detections, shortening shared lead by 2.25 minutes on average. Useful detections dropped from 697 to 576. Cooldown lost 157 episodes and delayed 290 of 1,475 shared detections by a mean of 1.52 minutes across all shared detections. It retained 658 useful detections. Rising-edge suppression cut duplicates to 33 but lost 636 episodes. Hysteresis added 31 episodes and 1,038 false positives. Simple thresholding remains a research baseline. Operational tolerance for this alert burden is unverified.
+
+### Additional masks
+
+Mean ± sample SD across the five additional nested configurations at each level (101–105), excluding seed 42. Mask variation does not estimate uncertainty across different roads, training seeds or time periods.
+
+| Hidden % | Group | Method | System recall | System F2 | False/1,000 | Episode recall |
+|---|---|---|---:|---:|---:|---:|
+| 25 | all | Proposed | 0.724 ± 0.004 | 0.614 ± 0.005 | 41.41 ± 2.52 | 0.883 ± 0.010 |
+| 25 | all | XGBoost | 0.547 ± 0.052 | 0.523 ± 0.041 | 24.07 ± 1.72 | 0.707 ± 0.061 |
+| 25 | hidden | Proposed | 0.646 ± 0.067 | 0.485 ± 0.052 | 72.43 ± 12.14 | 0.728 ± 0.064 |
+| 25 | visible | Proposed | 0.748 ± 0.018 | 0.664 ± 0.018 | 31.02 ± 1.33 | 0.934 ± 0.007 |
+| 50 | all | Proposed | 0.694 ± 0.005 | 0.564 ± 0.007 | 51.52 ± 1.86 | 0.837 ± 0.009 |
+| 50 | all | XGBoost | 0.365 ± 0.053 | 0.378 ± 0.048 | 15.84 ± 1.43 | 0.478 ± 0.062 |
+| 50 | hidden | Proposed | 0.638 ± 0.033 | 0.480 ± 0.028 | 71.35 ± 6.21 | 0.737 ± 0.028 |
+| 50 | visible | Proposed | 0.749 ± 0.030 | 0.662 ± 0.030 | 31.53 ± 3.65 | 0.934 ± 0.015 |
+| 75 | all | Proposed | 0.661 ± 0.017 | 0.517 ± 0.013 | 61.27 ± 1.78 | 0.794 ± 0.018 |
+| 75 | all | XGBoost | 0.201 ± 0.047 | 0.226 ± 0.049 | 8.37 ± 0.72 | 0.263 ± 0.056 |
+| 75 | hidden | Proposed | 0.629 ± 0.016 | 0.471 ± 0.017 | 70.79 ± 1.60 | 0.740 ± 0.009 |
+| 75 | visible | Proposed | 0.741 ± 0.047 | 0.659 ± 0.043 | 33.08 ± 5.12 | 0.932 ± 0.021 |
+
+### Member 3 inference and reproduction
+
+```python
+from src.forecasting.coverage_aware_early_warning import CoverageWarning
+
+system = CoverageWarning.load(device="cpu")
+alerts = system.predict(history_mph, observation_mask, sensor_ids, origins, availability)
+```
+
+Supply chronological mph and original masks (B,12,207), ordered sensor IDs, B final timestamps and optional availability (207,), (12,207) or (B,12,207). Use sequential batches around 32. No future values are needed. Output includes sensor_id, origin, availability, current_state, state_source, current_high_probability, conditional_onset_probability, joint_onset_probability, warning_score, threshold, warning_status, prediction_valid, source, uncertainty, variant and horizon_minutes. Already severe is a valid status with no threshold. The primary rule is stateless. Temporal experiments require increasing consecutive origins, one stream per sensor ordering and mask experiment, and system.reset() between streams. Time-dependent availability is supported but assessed masks are fixed.
+
+```powershell
+$env:MPLCONFIGDIR = Join-Path $env:TEMP "metr-la-mpl"
+.\.venv\Scripts\python.exe -X faulthandler -u -m src.forecasting.select_coverage_aware_warning
+.\.venv\Scripts\python.exe -X faulthandler -u -m src.forecasting.evaluate_coverage_aware_warning
+.\.venv\Scripts\python.exe -m pytest tests/forecasting/test_coverage_aware_warning.py -q
+```
+
+The new models/forecasting/coverage_aware_early_warning.json includes the frozen probability checkpoint hash. Under outputs/forecasting/coverage_aware_early_warning see configuration.json, assessment.json, thresholds.csv, strategies.csv, policy_selection.csv, policy_assessment.csv, windows.csv, comparison.csv, coverage.csv, matched_eligible.csv, episodes.csv, episode_details.csv, paired_lead_changes.csv and robustness.csv. The precision-recall and trade-off plots use selection data. The timeline uses the visible and hidden sensors with the most positive event windows in each group on the original 50% mask, ties by sensor order. Actual High shading is evaluation-only.
+
+The isolated Task 11 suite command passed all 99 tests in 18.62 seconds. Nine new synthetic cases cover scoring, boundaries, temporal causality, resets, repeats, lead uncertainty, coverage and pooled optimization. One saved-model test uses constructed histories. Existing integration tests use the documented synthetic tail. A fresh process reloaded the configuration and reproduced the five original mask warning counts, High false alarms and all non-outage confusion matrices via public inference. Three PNGs verified. All 166 pre-existing model and output hashes matched.

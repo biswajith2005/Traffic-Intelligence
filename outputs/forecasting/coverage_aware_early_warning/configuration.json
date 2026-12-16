@@ -1,0 +1,47 @@
+{
+  "primary": {
+    "variant": "raw",
+    "strategy": "shared",
+    "cuts": [
+      0.119
+    ],
+    "policy": "threshold"
+  },
+  "alternatives": {
+    "f2": {
+      "variant": "raw",
+      "strategy": "shared",
+      "cuts": [
+        0.119
+      ],
+      "policy": "threshold"
+    },
+    "f1": {
+      "variant": "raw",
+      "strategy": "shared",
+      "cuts": [
+        0.25
+      ],
+      "policy": "threshold"
+    },
+    "precision": {
+      "variant": "raw",
+      "strategy": "shared",
+      "cuts": [
+        0.621
+      ],
+      "policy": "threshold"
+    }
+  },
+  "horizon_minutes": 30,
+  "probability_hash": "13648fdbca964df91db2eb37dcdb24ac338482efc1f311e7519e1ab289375f89",
+  "seed": 505,
+  "selection_start": "2012-05-27 07:10:00",
+  "selection_end": "2012-05-31 07:05:00",
+  "known_per_mask": 226508,
+  "positives": 6726,
+  "grid_step": 0.001,
+  "min_gain": 0.005,
+  "precision_goal": 0.8,
+  "temporal_tolerance": 0.01
+}

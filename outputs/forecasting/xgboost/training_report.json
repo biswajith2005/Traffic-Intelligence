@@ -1,0 +1,38 @@
+{
+  "version": "3.4.1",
+  "parameters": {
+    "objective": "reg:squarederror",
+    "tree_method": "hist",
+    "device": "cpu",
+    "random_state": 42,
+    "n_jobs": 4,
+    "n_estimators": 120,
+    "max_depth": 8,
+    "learning_rate": 0.08,
+    "min_child_weight": 10,
+    "max_bin": 128,
+    "subsample": 0.9,
+    "colsample_bytree": 1.0,
+    "reg_lambda": 1.0,
+    "reg_alpha": 0.0
+  },
+  "per_group": 512,
+  "eligible": 27652037,
+  "sampled": 635904,
+  "features": 47,
+  "matrix_mib": 114.01171875,
+  "full_matrix_gib": 5.213170878589153,
+  "fit_seconds": 13.230201100000158,
+  "training_seconds": 14.235887200000434,
+  "sensors": 207,
+  "days": 84,
+  "target_mph_bins_0_30_50_inf": [
+    41106,
+    55790,
+    539008
+  ],
+  "training_peak_working_set_mib": 668.34375,
+  "evaluation_seconds": 12.930854300000647,
+  "validation_windows": 3411,
+  "validation_batch_windows": 32
+}

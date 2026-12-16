@@ -1,0 +1,14 @@
+model,requested_pct,issued,negative,nonfinite,negative_scored,fallback_windows
+Historical Average,0,4236462,0,0,0,0
+Persistence,0,4236462,0,0,0,0
+XGBoost,0,4236462,0,0,0,0
+GRU,0,4236462,19,0,19,135
+GRU + Masked Attention,0,4236462,39,0,38,135
+GRU,25,4236462,15,0,15,135
+GRU + Masked Attention,25,4236462,6,0,6,135
+GRU,50,4236462,8,0,8,135
+GRU + Masked Attention,50,4236462,3,0,3,135
+GRU,75,4236462,8,0,8,135
+GRU + Masked Attention,75,4236462,1,0,1,135
+GRU,100,4236462,0,0,0,3411
+GRU + Masked Attention,100,4236462,0,0,0,3411

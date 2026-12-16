@@ -1,0 +1,11 @@
+{
+  "active": 84522,
+  "completed": 82584,
+  "right_censored": 0,
+  "unknown_gap": 1938,
+  "low": 572204,
+  "unknown_origin": 49351,
+  "recovered_30": 28321,
+  "beyond_30": 55580,
+  "unknown_30": 621
+}

@@ -1,0 +1,16 @@
+,value
+rows,34272
+sensors,207
+cells,7094304
+speed_dtype,float64
+timestamp_dtype,datetime64[ns]
+sensor_dtype,str
+nan,0
+zero,575302
+negative,0
+infinite,0
+missing,575302
+missing_pct,8.109350825676486
+observed,6519002
+duplicates,0
+irregular,0

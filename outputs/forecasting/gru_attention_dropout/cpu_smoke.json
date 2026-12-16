@@ -1,0 +1,61 @@
+{
+  "smoke": true,
+  "seed": 42,
+  "architecture": {
+    "hidden": 64,
+    "layers": 2,
+    "dropout": 0.1,
+    "embedding": 8,
+    "heads": 4,
+    "attention_dropout": 0.1
+  },
+  "window": {
+    "history": 12,
+    "horizon": 6,
+    "interval_minutes": 5,
+    "stride": 1
+  },
+  "device": "cpu",
+  "hardware": "CPU",
+  "torch": "2.11.0+cu128",
+  "threads": 4,
+  "optimizer": "Adam",
+  "lr": 0.001,
+  "clip": 1.0,
+  "batch_size": 32,
+  "max_epochs": 12,
+  "patience": 4,
+  "workers": 0,
+  "loss": "masked standardized MAE",
+  "selection": "mean pre-fallback loss across Task 8 masks",
+  "hidden_percent": [
+    0,
+    25,
+    50,
+    75
+  ],
+  "sampling": "iid uniform per window, fresh locations each epoch",
+  "peak_working_set_mib": 1237.453125,
+  "elapsed_seconds": 10.094433400001435,
+  "best_epoch": 1,
+  "best_loss": 0.5638574223625867,
+  "last": {
+    "epoch": 1,
+    "train_loss": 0.5059687881032935,
+    "validation_loss": 0.5638574223625867,
+    "val_0": 0.45669768616206896,
+    "val_25": 0.5228753960902465,
+    "val_50": 0.5876015707398085,
+    "val_75": 0.688255036458223,
+    "train_windows": 384,
+    "train_targets": 451421,
+    "validation_windows": 96,
+    "validation_targets": 114368,
+    "train_seconds": 6.506884700000228,
+    "epoch_seconds": 7.866329800002859,
+    "windows_0": 89,
+    "windows_25": 99,
+    "windows_50": 103,
+    "windows_75": 93
+  }
+}

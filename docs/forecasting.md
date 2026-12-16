@@ -845,3 +845,128 @@ $env:MPLCONFIGDIR = Join-Path $env:TEMP "metr-la-mpl"
 Configuration is stored in models/forecasting/early_warning.json and outputs/forecasting/early_warning/thresholds.json. Reports include thresholds.csv, overall.csv, baselines.csv, detected_windows.csv, lead_time.csv, episodes.csv, episode_metrics.csv, coverage.csv and missing_sensors.csv. Figures show precision/recall, F1/F2, false-alarm trade-off, lead times and a timeline for the sensor with the most observed High assessment origins (first in sensor order on ties).
 
 Run the Task 11 isolated suite command above for all tests. All 71 passed in 16.62 seconds. Seven new tests use synthetic inputs or stubs. One uses saved artifacts and real validation histories and skips if the threshold file is absent. Legacy split checks used the synthetic tail described above. A separate validation pass through public inference reproduced the confusion matrix and verified warning counts and earliest leads for all 1,930 evaluable episodes. All five PNGs verified.
+
+## Model Improvement 1 — Training with artificial sensor outages
+
+This development experiment compares the original Task 8 attention checkpoint with a fresh instance of the same architecture. Only the new model learns with artificial outages. The encoder, four-head attention, time and ID inputs, head, residual, true masks, scaler and severity thresholds are unchanged. Both checkpoints support the original interface.
+
+### Protocol
+
+A dedicated NumPy generator (seed 42) independently selects 0%, 25%, 50% or 75% hiding with equal probability per training window on each pass. A fresh random permutation hides exactly 0, 52, 104 or 155 of 207 locations for all 12 historical timestamps. Visibility is the intersection with genuine observation flags. Both speed and flag channels are zeroed where unavailable before entering the encoder. Train-only pointwise standardization is independent of other readings. No hidden value contributes to features, residuals or attention memory. Hidden queries can still use learned identity and attend to observed neighbors. All genuine future targets remain in the loss, including hidden locations.
+
+Training uses 23,973 chronological training windows shuffled per epoch, 27,652,037 valid forecast cells, seed 42, Adam at .001, batch 32, clipping at norm 1, patience four and a 12-epoch cap. Each epoch scores all 3,411 validation windows and 3,940,415 genuine cells four times. The objective is the arithmetic mean of pooled masked standardized MAE before fallback over Task 8 masks hiding 0%, 25%, 50% and 75%. The first minimum wins. Task 8 selected solely on normal visibility. This difference in selection means the comparison measures both changes together.
+
+Evaluation uses original mph and Task 9 severity on identical genuine targets. For samples with no visible history anywhere, both neural models use the frozen Historical Average (HA). The 100% outage therefore measures fallback. Visible and hidden refer to external availability irrespective of natural gaps. Empty groups have undefined scores. High precision follows Task 9's zero convention when no High predictions exist in a nonempty group.
+
+Task 8 masks come directly from its availability.csv (seed 42). Additional permutations use seeds 101–105, nested across partial levels within each seed. Summary means and sample standard deviations (denominator four) cover only these five new masks. They describe sensitivity to location selection on the same validation series. They do not measure training-seed uncertainty. Windows overlap and validation informed checkpoint selection. No test data, placement optimization or downstream retraining was used.
+
+### Execution and checkpoint selection
+
+The RTX 3050 initially appeared disconnected (CM_PROB_PHANTOM). CPU smoke testing succeeded. When CUDA became available the CPU training attempt was stopped before checkpointing. The first GPU smoke process wrote its report then exited 1 without traceback. Its cause remains unresolved. Repeating with faulthandler yielded identical losses and exit 0. Smoke testing used 384 training and 96 validation windows per validation mask. A separate fresh CUDA process trained for 342.34 seconds (PyTorch 2.11.0+cu128, RTX 3050 Laptop GPU, one CPU thread, zero workers, math attention, deterministic cuDNN). Peak allocation was 805.06 MiB, reservation 1,144 MiB and peak Windows process working set 1,462.43 MiB. The full run and final evaluation exited normally.
+
+Over 12 epochs the four training scenarios occurred 72,319 / 72,106 / 71,876 / 71,375 times. Epoch 12 minimized the objective at 0.327224. A new process loaded the saved weights and reproduced all four losses exactly (0.300288 / 0.316572 / 0.334651 / 0.357385 rounded). The control and dropout models used fallback on 135 validation windows at every non-total outage level and on all 3,411 at complete outage.
+
+### Task 8 masks (seed 42)
+
+Hidden percentages are nominal. Partial masks hide 52, 104 and 155 sensors. Historical denotes HA. Accuracy, macro F1, High precision and High recall are fractions. Speed errors use mph and MAPE uses percent.
+
+| Hidden % | Group | Model | MAE | RMSE | MAPE | Accuracy | Macro F1 | High precision | High recall |
+|---:|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 0 | all | Control | 2.6165 | 5.2470 | 6.879 | 0.9407 | 0.7607 | 0.8301 | 0.7848 |
+| 0 | all | Dropout | 2.6473 | 5.2862 | 7.075 | 0.9399 | 0.7551 | 0.8369 | 0.7666 |
+| 0 | all | Historical | 4.3172 | 8.0737 | 12.598 | 0.8912 | 0.6375 | 0.7664 | 0.4757 |
+| 25 | all | Control | 3.1565 | 6.3495 | 9.250 | 0.9277 | 0.7081 | 0.8290 | 0.6451 |
+| 25 | all | Dropout | 2.8205 | 5.7550 | 7.827 | 0.9354 | 0.7376 | 0.8257 | 0.7355 |
+| 25 | all | Historical | 4.3172 | 8.0737 | 12.598 | 0.8912 | 0.6375 | 0.7664 | 0.4757 |
+| 25 | hidden | Control | 4.5322 | 8.5841 | 15.655 | 0.8948 | 0.4659 | 0.8849 | 0.1094 |
+| 25 | hidden | Dropout | 3.1169 | 6.6581 | 9.460 | 0.9275 | 0.6825 | 0.7805 | 0.5993 |
+| 25 | hidden | Historical | 3.8767 | 7.5479 | 10.991 | 0.9003 | 0.6417 | 0.7461 | 0.4441 |
+| 25 | visible | Control | 2.6933 | 5.3925 | 7.093 | 0.9387 | 0.7570 | 0.8271 | 0.7916 |
+| 25 | visible | Dropout | 2.7206 | 5.4170 | 7.278 | 0.9380 | 0.7528 | 0.8360 | 0.7728 |
+| 25 | visible | Historical | 4.4656 | 8.2432 | 13.140 | 0.8881 | 0.6356 | 0.7717 | 0.4843 |
+| 50 | all | Control | 3.7524 | 7.4497 | 12.018 | 0.9147 | 0.6525 | 0.8276 | 0.4948 |
+| 50 | all | Dropout | 3.0221 | 6.2714 | 8.742 | 0.9301 | 0.7213 | 0.8120 | 0.7008 |
+| 50 | all | Historical | 4.3172 | 8.0737 | 12.598 | 0.8912 | 0.6375 | 0.7664 | 0.4757 |
+| 50 | hidden | Control | 4.7557 | 9.0697 | 16.845 | 0.8942 | 0.4778 | 0.8798 | 0.1301 |
+| 50 | hidden | Dropout | 3.2697 | 7.0403 | 10.129 | 0.9257 | 0.6839 | 0.7890 | 0.6091 |
+| 50 | hidden | Historical | 4.1023 | 7.9230 | 12.047 | 0.8989 | 0.6378 | 0.7616 | 0.4613 |
+| 50 | visible | Control | 2.7549 | 5.3752 | 7.218 | 0.9351 | 0.7538 | 0.8211 | 0.7916 |
+| 50 | visible | Dropout | 2.7759 | 5.3994 | 7.363 | 0.9346 | 0.7511 | 0.8274 | 0.7755 |
+| 50 | visible | Historical | 4.5309 | 8.2208 | 13.146 | 0.8835 | 0.6369 | 0.7702 | 0.4874 |
+| 75 | all | Control | 4.4069 | 8.3650 | 14.454 | 0.8995 | 0.5774 | 0.8248 | 0.3130 |
+| 75 | all | Dropout | 3.2586 | 6.7268 | 9.596 | 0.9232 | 0.6976 | 0.7952 | 0.6504 |
+| 75 | all | Historical | 4.3172 | 8.0737 | 12.598 | 0.8912 | 0.6375 | 0.7664 | 0.4757 |
+| 75 | hidden | Control | 4.9432 | 9.1034 | 16.753 | 0.8880 | 0.4807 | 0.8594 | 0.1311 |
+| 75 | hidden | Dropout | 3.4035 | 7.0616 | 10.198 | 0.9196 | 0.6760 | 0.7830 | 0.6066 |
+| 75 | hidden | Historical | 4.2228 | 7.9370 | 12.113 | 0.8940 | 0.6360 | 0.7685 | 0.4725 |
+| 75 | visible | Control | 2.8166 | 5.6333 | 7.637 | 0.9337 | 0.7520 | 0.8107 | 0.7804 |
+| 75 | visible | Dropout | 2.8290 | 5.6181 | 7.810 | 0.9336 | 0.7523 | 0.8213 | 0.7628 |
+| 75 | visible | Historical | 4.5972 | 8.4661 | 14.037 | 0.8828 | 0.6413 | 0.7613 | 0.4838 |
+| 100 | all | Control | 4.3172 | 8.0737 | 12.598 | 0.8912 | 0.6375 | 0.7664 | 0.4757 |
+| 100 | all | Dropout | 4.3172 | 8.0737 | 12.598 | 0.8912 | 0.6375 | 0.7664 | 0.4757 |
+| 100 | all | Historical | 4.3172 | 8.0737 | 12.598 | 0.8912 | 0.6375 | 0.7664 | 0.4757 |
+
+Full coverage MAE increased by 0.03082 mph (1.18%), RMSE by 0.03925 mph and MAPE by 0.1953 percentage points. High precision improved by 0.68 percentage points while recall dropped by 1.82 points. At 104 hidden locations the new model cut hidden MAE from 4.7557 to 3.2697 mph and raised hidden recall from .1301 to .6091, with lower High precision (.8798 to .7890). The visible-location MAE rose by .0210 mph. The control remains useful at full coverage.
+
+### Additional masks (mean ± sample SD)
+
+| Hidden % | Group | Model | MAE mph | High recall |
+|---:|---|---|---:|---:|
+| 25 | all | Control | 3.270 ± 0.019 | 0.6135 ± 0.0182 |
+| 25 | all | Dropout | 2.848 ± 0.020 | 0.7292 ± 0.0085 |
+| 25 | all | Historical | 4.317 ± 0.000 | 0.4757 ± 0.0000 |
+| 25 | hidden | Control | 5.281 ± 0.126 | 0.1550 ± 0.0410 |
+| 25 | hidden | Dropout | 3.526 ± 0.117 | 0.6355 ± 0.0391 |
+| 25 | hidden | Historical | 4.543 ± 0.133 | 0.4821 ± 0.0447 |
+| 25 | visible | Control | 2.592 ± 0.016 | 0.7821 ± 0.0156 |
+| 25 | visible | Dropout | 2.619 ± 0.017 | 0.7631 ± 0.0147 |
+| 25 | visible | Historical | 4.241 ± 0.045 | 0.4727 ± 0.0157 |
+| 50 | all | Control | 3.869 ± 0.048 | 0.4570 ± 0.0359 |
+| 50 | all | Dropout | 3.051 ± 0.019 | 0.6916 ± 0.0072 |
+| 50 | all | Historical | 4.317 ± 0.000 | 0.4757 ± 0.0000 |
+| 50 | hidden | Control | 5.118 ± 0.134 | 0.1300 ± 0.0196 |
+| 50 | hidden | Dropout | 3.469 ± 0.072 | 0.6119 ± 0.0321 |
+| 50 | hidden | Historical | 4.387 ± 0.098 | 0.4650 ± 0.0338 |
+| 50 | visible | Control | 2.610 ± 0.053 | 0.7847 ± 0.0287 |
+| 50 | visible | Dropout | 2.630 ± 0.049 | 0.7690 ± 0.0267 |
+| 50 | visible | Historical | 4.247 ± 0.098 | 0.4833 ± 0.0318 |
+| 75 | all | Control | 4.507 ± 0.085 | 0.2974 ± 0.0230 |
+| 75 | all | Dropout | 3.312 ± 0.064 | 0.6398 ± 0.0191 |
+| 75 | all | Historical | 4.317 ± 0.000 | 0.4757 ± 0.0000 |
+| 75 | hidden | Control | 5.112 ± 0.130 | 0.1238 ± 0.0094 |
+| 75 | hidden | Dropout | 3.517 ± 0.100 | 0.5943 ± 0.0125 |
+| 75 | hidden | Historical | 4.314 ± 0.065 | 0.4703 ± 0.0118 |
+| 75 | visible | Control | 2.702 ± 0.083 | 0.7797 ± 0.0246 |
+| 75 | visible | Dropout | 2.700 ± 0.083 | 0.7663 ± 0.0294 |
+| 75 | visible | Historical | 4.326 ± 0.192 | 0.4879 ± 0.0308 |
+
+Across all 15 additional partial configurations, dropout reduced hidden MAE by 1.50–1.81 mph and improved hidden High recall by 43.85–51.88 percentage points relative to control. Visible High recall decreased in all 15. These results concern speed and derived severity only. The duration and probability models still need observable origin states. Neither their performance nor the existing warning policy can be inferred from these improvements.
+
+### Member 3 interface and reproduction
+
+```python
+from src.forecasting.gru_attention_model import AttentionForecast
+from src.forecasting.train_gru_attention_dropout import CHECKPOINT
+
+control = AttentionForecast.load(device="cpu")
+dropout = AttentionForecast.load(path=CHECKPOINT, device="cpu")
+for forecast in (control, dropout):
+    mph, fallback = forecast.predict(
+        history_mph, observation_mask, sensor_ids, forecast_times,
+        availability=availability, return_fallback=True,
+    )
+```
+
+Supply original mph and genuine masks (B,12,207), ordered IDs and six known future times per origin (B,6). Use binary availability (207,), (12,207) or (B,12,207). Both models return (B,6,207) mph and a per-window fallback indicator. Feed identical windows, masks and times into each and retain genuine target validity across every location. Loading the new checkpoint requires no training. Omit the path to load the unchanged control.
+
+```powershell
+$env:MPLCONFIGDIR = Join-Path $env:TEMP "metr-la-mpl"
+.\.venv\Scripts\python.exe -X faulthandler -u -m src.forecasting.train_gru_attention_dropout --smoke
+.\.venv\Scripts\python.exe -X faulthandler -u -m src.forecasting.train_gru_attention_dropout
+.\.venv\Scripts\python.exe -X faulthandler -u -m src.forecasting.evaluate_gru_attention_dropout
+.\.venv\Scripts\python.exe -m pytest tests/forecasting/test_attention_dropout.py -q
+```
+
+The evaluator also supports --stage references then --stage dropout for separate runs as used here. Run references first on the same data to avoid stale CSVs. Training writes only the new gru_attention_dropout.pt and .json under models/forecasting plus experiment reports. Under outputs/forecasting/gru_attention_dropout, training_history.csv lists all selection scores. training_report.json records the winner. availability.csv identifies every mask. overall.csv and horizons.csv include speed and severity by group. task8_comparison.csv isolates original masks. robustness.csv gives all seven means and SDs including each horizon. paired_differences.csv subtracts control from dropout. In pooled rows minutes=0 denotes all six leads. Four PNGs show losses, MAE, High recall and horizon comparisons.
+
+The Task 11 isolated suite command passed all 76 tests in 19.36 seconds. Three new synthetic tests cover dropout, supervision, perturbations and serialization. Two parameterized cases use real validation histories and freshly loaded CPU checkpoints, including HA fallback. Legacy split tests use a synthetic tail. The recomputed control matched all 13 nonempty Task 8 groups within floating-point rounding. All 116 pre-existing model and output files checked by SHA-256 were unchanged.

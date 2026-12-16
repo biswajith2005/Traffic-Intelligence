@@ -1,0 +1,63 @@
+{
+  "smoke": true,
+  "seed": 42,
+  "architecture": {
+    "hidden": 64,
+    "layers": 2,
+    "dropout": 0.1,
+    "embedding": 8,
+    "heads": 4,
+    "attention_dropout": 0.1
+  },
+  "window": {
+    "history": 12,
+    "horizon": 6,
+    "interval_minutes": 5,
+    "stride": 1
+  },
+  "device": "cuda",
+  "hardware": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "torch": "2.11.0+cu128",
+  "threads": 1,
+  "optimizer": "Adam",
+  "lr": 0.001,
+  "clip": 1.0,
+  "batch_size": 32,
+  "max_epochs": 12,
+  "patience": 4,
+  "workers": 0,
+  "loss": "masked standardized MAE",
+  "selection": "mean pre-fallback loss across Task 8 masks",
+  "hidden_percent": [
+    0,
+    25,
+    50,
+    75
+  ],
+  "sampling": "iid uniform per window, fresh locations each epoch",
+  "peak_working_set_mib": 1469.015625,
+  "peak_allocated_mib": 805.05908203125,
+  "peak_reserved_mib": 1142.0,
+  "elapsed_seconds": 4.484686300002068,
+  "best_epoch": 1,
+  "best_loss": 0.5638896740205449,
+  "last": {
+    "epoch": 1,
+    "train_loss": 0.5059538030319329,
+    "validation_loss": 0.5638896740205449,
+    "val_0": 0.4567719290890821,
+    "val_25": 0.5229275554682273,
+    "val_50": 0.587612582727116,
+    "val_75": 0.6882466287977543,
+    "train_windows": 384,
+    "train_targets": 451421,
+    "validation_windows": 96,
+    "validation_targets": 114368,
+    "train_seconds": 0.7184080000006361,
+    "epoch_seconds": 0.8843100000012782,
+    "windows_0": 89,
+    "windows_25": 99,
+    "windows_50": 103,
+    "windows_75": 93
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "block": "assessment",
+  "start": "2012-05-27 07:10:00",
+  "end": "2012-06-04 04:45:00",
+  "first_origin": "2012-05-27 08:05:00",
+  "last_origin": "2012-06-04 04:15:00",
+  "windows": 2259,
+  "active": 47863,
+  "completed": 46217,
+  "right_censored": 0,
+  "unknown_gap": 1646,
+  "low": 374042,
+  "unknown_origin": 45708,
+  "recovery_known": 47343,
+  "recovery_positive": 16397
+}

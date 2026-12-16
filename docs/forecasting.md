@@ -1103,3 +1103,187 @@ $env:MPLCONFIGDIR = Join-Path $env:TEMP "metr-la-mpl"
 The model stem models/forecasting/coverage_aware_probability has .pt head weights and calibration with backbone hash, .json training metadata and .npz offline priors. Outputs in outputs/forecasting/coverage_aware_probability include metrics.csv, current_state.csv, coverage.csv, calibration.csv, deterministic.csv, robustness.csv, detection_robustness.csv, training_history.csv, training.json, assessment.json, precision_recall.png and reliability.png. Plots show visible and hidden results at 104 hidden. All-mask curves are recorded as calibration bins for reliability analysis.
 
 The isolated Task 11 suite command above passed all 83 tests in 23.49 seconds. New tests include three synthetic checks, one real chronological separation check and three saved-model checks with constructed histories. Legacy loader tests used the documented synthetic tail. Fresh-process evaluation and a separate public-interface pass reproduced state, conditional and joint AP, ROC-AUC, Brier and log loss on visible and hidden validation rows for the original 50% mask. Both plots opened successfully. SHA-256 checks matched all 135 previously recorded model and output files.
+
+## Model Improvement 4 — Conditional duration under partial coverage
+
+### Meaning and model
+
+Let A mean current Medium or High, i.e. valid speed below 75% of the original sensor training p95. The new state head estimates P(A | visible history). Improvement 3's probability of High alone would omit Medium. Where a genuine current observation is visible, A is known and the probability is exactly zero or one. At hidden or naturally missing origins, the current severity remains Unknown. The model labels its active/inactive decision as estimated using a diagnostic 0.5 classification cutoff. This does not affect the early-warning policy.
+
+The separate duration head estimates minutes until the first observed Low **assuming A is true**. The selected absolute-error loss targets a conditional median among completed cases. Duration is never multiplied by the state probability. A hidden sensor with low estimated activity still receives a hypothetical duration and timestamp. Observed Low returns no duration. With no visible observations anywhere in a history, both heads abstain (NaN, NaT). The minimum valid duration is five minutes. There is no 30-minute cap.
+
+The frozen Improvement 1 dropout GRU supplies features through Improvement 3's feature extractor. Neither probability head is used or updated. Inputs comprise 64 attention values, 8 identity coordinates, 12 masked historical speed/free-flow ratios and 12 visibility indicators, 6 forecast ratios, 4 calendar values, scaled free-flow speed, current visibility, local history coverage and network coverage. Hidden readings are removed before encoding. Two new independent networks use 110 → 96 → 48 → output with ReLU hidden activations. Raw predictions are not live observations.
+
+### Training and selection
+
+Every block is sliced before constructing 12-step histories, six-step forecasts or scanning backwards for duration. Actual recovery can occur beyond six steps but cannot cross the block end. Gaps before Low produce unknown durations. Uninterrupted activity through block end gives a right-censored duration. Neither becomes a zero. A series of active origins within one episode contributes several related observations.
+
+| 2012 block inclusive | Origins | Complete | Censored | Interrupted |
+|---|---:|---:|---:|---:|
+| Fit Mar 1 00:00 to May 15 07:05 | 21669 | 516709 | 87 | 29725 |
+| Select May 15 07:10 to May 23 07:05 | 2287 | 62573 | 129 | 2324 |
+| State calibration May 23 07:10 to May 27 07:05 | 1135 | 36353 | 0 | 292 |
+| Assess May 27 07:10 to Jun 4 04:45 | 2259 | 46217 | 0 | 1646 |
+
+Training draws one uniform coverage scenario per window with seed 42. Exactly 0, 52, 104 or 155 locations stay hidden for the full history (5,473 / 5,427 / 5,480 / 5,289 windows). The state head samples 35% of known artificially hidden origins, yielding 542,054 labels including 71,325 active. The duration head uses genuine active labels at both visible and hidden locations. Only training uses stochastic outages. Selection and calibration each cycle deterministically through four fixed masks with separate seeds 403 and 404. Assessment uses the unchanged Task 8 masks and the saved Improvement 1 masks.
+
+Adam used .002, batch 4,096 and 12 epochs per candidate with seed 42. State binary cross entropy on 168,979 hidden selection origins selected epoch 12 (loss .15926). Logistic calibration on 86,889 hidden origins, including 12,714 active, estimates sigmoid(.929825 × logit + .052464). The duration model was selected solely by MAE on completed selection cases. Duration points received no post-selection adjustment.
+
+| Candidate | Training cases | Selected epoch | Selection MAE in minutes |
+|---|---:|---:|---:|
+| Absolute error | 516709 | 10 | 45.482 |
+| Smooth L1 with 30-minute transition | 516709 | 9 | 45.581 |
+| Lognormal time to recovery | 516796 | 9 | 48.293 |
+
+Point losses operate in hours with a softplus output above five minutes. The two-output lognormal candidate fits log time in hours with a positive scale and uses negative log survival at elapsed follow-up for the 87 right-censored examples. It excludes gaps and predicts the median floored at five minutes. The winner excludes censored and interrupted cases entirely. That can bias estimates toward shorter or better observed episodes. All training and calibration took 42.49 seconds on CUDA, PyTorch 2.11.0+cu128.
+
+The backbone was trained on both earlier training blocks and selected using validation including calibration and assessment dates. The original XGBoost and historical controls also used the full training period. Their original targets do not cross into assessment. Only new labels were reconstructed per block. Earlier development reuse, a single training seed, correlated windows and different fitting budgets limit causal claims. This is validation only.
+
+### Assessment on genuine completed cases
+
+Heads denotes the new conditional estimate. Historical and XGBoost are the unchanged Task 10 estimators, which require observed active severity. SensorPrior is a separate fit-only comparator for hidden locations. It pools completed durations by sensor across Medium and High and smooths toward the global mean with 50 pseudo-observations. Trajectory assumes activity and takes the first Low from the frozen dropout speed forecasts. Six predicted active steps give only a beyond-horizon indication. All methods abstain at total outage here.
+
+There were 47,863 genuinely active, 374,042 Low and 45,708 unknown origins. Errors below are minutes. Coverage is the fraction of completed cases with a numeric estimate. Heads gated is a separate diagnostic restricted to predicted activity at .5. The ungated estimates answer the conditional question independently of the classifier's ability to find the active locations.
+
+| Hidden % | Locations | Method | Points | Coverage | MAE | RMSE | Median absolute error |
+|---|---|---|---:|---:|---:|---:|---:|
+| 0 | all | Heads | 46217 | 1.000 | 43.10 | 78.22 | 20.72 |
+| 0 | all | Historical | 46217 | 1.000 | 71.20 | 100.20 | 50.94 |
+| 0 | all | XGBoost | 46217 | 1.000 | 49.20 | 77.47 | 29.55 |
+| 0 | all | Trajectory | 8869 | 0.192 | 11.26 | 30.87 | 5.00 |
+| 0 | all | SensorPrior | 46217 | 1.000 | 75.60 | 103.57 | 55.60 |
+| 0 | all | Heads gated | 46217 | 1.000 | 43.10 | 78.22 | 20.72 |
+| 25 | all | Heads | 46217 | 1.000 | 43.53 | 78.75 | 21.25 |
+| 50 | all | Heads | 46217 | 1.000 | 43.98 | 78.45 | 21.84 |
+| 50 | visible | Heads | 25674 | 1.000 | 46.45 | 84.31 | 22.01 |
+| 50 | visible | Historical | 25674 | 1.000 | 77.06 | 109.21 | 53.82 |
+| 50 | visible | XGBoost | 25674 | 1.000 | 52.08 | 82.97 | 30.51 |
+| 50 | visible | Trajectory | 4745 | 0.185 | 10.50 | 31.24 | 5.00 |
+| 50 | visible | SensorPrior | 25674 | 1.000 | 81.88 | 112.50 | 58.82 |
+| 50 | visible | Heads gated | 25674 | 1.000 | 46.45 | 84.31 | 22.01 |
+| 50 | hidden | Heads | 20543 | 1.000 | 40.90 | 70.45 | 21.70 |
+| 50 | hidden | Trajectory | 7301 | 0.355 | 28.52 | 57.52 | 10.00 |
+| 50 | hidden | SensorPrior | 20543 | 1.000 | 67.74 | 91.18 | 53.02 |
+| 50 | hidden | Heads gated | 14509 | 0.706 | 46.42 | 77.02 | 26.38 |
+| 75 | all | Heads | 46217 | 1.000 | 46.24 | 82.43 | 23.06 |
+
+On the identical full-coverage population the new model reduced MAE by 6.09 minutes (12.4%) relative to XGBoost and median absolute error by 8.82 minutes. RMSE rose by .76 minutes. With 104 hidden sensors the visible comparison again favors the new MAE while XGBoost retains lower RMSE. The original controls have zero hidden coverage, so hidden performance is compared with SensorPrior and on common trajectory cases. Hidden and visible groups differ in composition. The overall 43.98-minute MAE at this level cannot be compared directly against a visible-only XGBoost error.
+
+### Duration ranges and common trajectory cases
+
+Short means up to 30 minutes, medium over 30 through 60, long over 60. The trajectory_points rows restrict comparisons to numeric trajectory recoveries. Their case mix favors early recovery. Other rows use each method's available points.
+
+| Hidden % | Locations | Subset | Method | Points | MAE | RMSE | Median absolute error |
+|---|---|---|---|---:|---:|---:|---:|
+| 0 | all | short | Heads | 16397 | 21.31 | 51.53 | 6.82 |
+| 0 | all | medium | Heads | 6572 | 34.40 | 62.20 | 20.86 |
+| 0 | all | long | Heads | 23248 | 60.93 | 95.91 | 36.60 |
+| 0 | all | trajectory_points | Heads | 8869 | 11.01 | 30.97 | 3.54 |
+| 0 | all | short | XGBoost | 16397 | 36.68 | 63.78 | 19.22 |
+| 0 | all | medium | XGBoost | 6572 | 40.26 | 66.57 | 23.04 |
+| 0 | all | long | XGBoost | 23248 | 60.55 | 88.36 | 39.96 |
+| 0 | all | trajectory_points | XGBoost | 8869 | 18.36 | 33.51 | 9.12 |
+| 0 | all | short | Trajectory | 7858 | 5.25 | 8.31 | 5.00 |
+| 0 | all | medium | Trajectory | 643 | 26.25 | 28.85 | 25.00 |
+| 0 | all | long | Trajectory | 368 | 113.53 | 141.53 | 80.00 |
+| 0 | all | trajectory_points | Trajectory | 8869 | 11.26 | 30.87 | 5.00 |
+| 0 | all | short | SensorPrior | 16397 | 64.49 | 85.02 | 53.75 |
+| 0 | all | medium | SensorPrior | 6572 | 55.08 | 79.88 | 36.13 |
+| 0 | all | long | SensorPrior | 23248 | 89.23 | 120.10 | 68.07 |
+| 0 | all | trajectory_points | SensorPrior | 8869 | 56.11 | 73.81 | 49.46 |
+| 50 | hidden | short | Heads | 7666 | 27.85 | 59.55 | 10.26 |
+| 50 | hidden | medium | Heads | 3175 | 35.32 | 63.63 | 21.82 |
+| 50 | hidden | long | Heads | 9702 | 53.04 | 79.88 | 34.78 |
+| 50 | hidden | trajectory_points | Heads | 7301 | 25.43 | 46.64 | 10.97 |
+| 50 | hidden | short | Trajectory | 5093 | 6.84 | 10.34 | 5.00 |
+| 50 | hidden | medium | Trajectory | 1115 | 37.99 | 39.40 | 35.00 |
+| 50 | hidden | long | Trajectory | 1093 | 119.89 | 141.48 | 90.00 |
+| 50 | hidden | trajectory_points | Trajectory | 7301 | 28.52 | 57.52 | 10.00 |
+| 50 | hidden | short | SensorPrior | 7666 | 60.74 | 77.68 | 55.60 |
+| 50 | hidden | medium | SensorPrior | 3175 | 48.02 | 68.80 | 34.09 |
+| 50 | hidden | long | SensorPrior | 9702 | 79.73 | 106.24 | 58.89 |
+| 50 | hidden | trajectory_points | SensorPrior | 7301 | 53.18 | 69.57 | 44.77 |
+
+At full visibility XGBoost did slightly better on long-duration MAE and substantially better on long-duration RMSE. On the 8,869 common trajectory cases the proposed MAE was 11.01 versus 11.26 for speed-derived recovery. The latter had slightly lower RMSE. Neither represents performance over all episodes.
+
+### Recovery within 30 minutes
+
+The event is known for 47,343 active origins. A Low by step six with no prior gap confirms 16,397 positives. Continuous activity for all six steps confirms a negative even with later missing data. The other 520 active cases are unknown. A numeric estimate at most 30 predicts recovery and a beyond-only trajectory predicts no recovery within the horizon. These are classification results conditional on genuine activity.
+
+| Hidden % | Locations | Method | Known scored | Accuracy | Precision | Recall | F1 |
+|---|---|---|---:|---:|---:|---:|---:|
+| 0 | all | Heads | 47343 | 0.8350 | 0.7845 | 0.7219 | 0.7519 |
+| 0 | all | Historical | 47343 | 0.7401 | 0.8297 | 0.3141 | 0.4557 |
+| 0 | all | XGBoost | 47343 | 0.7905 | 0.8700 | 0.4646 | 0.6057 |
+| 0 | all | Trajectory | 47343 | 0.7976 | 0.8829 | 0.4792 | 0.6213 |
+| 0 | all | SensorPrior | 47343 | 0.6961 | 0.8031 | 0.1625 | 0.2703 |
+| 50 | visible | Heads | 26227 | 0.8468 | 0.7972 | 0.7237 | 0.7587 |
+| 50 | visible | Historical | 26227 | 0.7646 | 0.8575 | 0.3514 | 0.4985 |
+| 50 | visible | XGBoost | 26227 | 0.8070 | 0.8840 | 0.4837 | 0.6253 |
+| 50 | visible | Trajectory | 26227 | 0.8096 | 0.8923 | 0.4868 | 0.6299 |
+| 50 | visible | SensorPrior | 26227 | 0.7142 | 0.8263 | 0.1792 | 0.2946 |
+| 50 | hidden | Heads | 21116 | 0.7806 | 0.7221 | 0.6431 | 0.6803 |
+| 50 | hidden | Trajectory | 21116 | 0.7706 | 0.6916 | 0.6644 | 0.6777 |
+| 50 | hidden | SensorPrior | 21116 | 0.6737 | 0.7723 | 0.1434 | 0.2418 |
+
+The new full-coverage recovery recall exceeded XGBoost at a cost in precision. On the 104 hidden locations the trajectory had higher recovery recall while the new head had slightly higher F1.
+
+### Operational identification of hidden congestion
+
+Visible current states are observed, so their perfect classification scores cannot indicate generalization. Hidden scores at the original masks use all known states regardless of future recovery. AP is average precision.
+
+| Hidden % | Known | Active | Accuracy | Precision | Recall | F1 | AP | ROC-AUC | Brier |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 25 | 106262 | 10763 | 0.9569 | 0.8351 | 0.7158 | 0.7709 | 0.8562 | 0.9655 | 0.0330 |
+| 50 | 209815 | 21388 | 0.9540 | 0.8153 | 0.7093 | 0.7586 | 0.8509 | 0.9661 | 0.0342 |
+| 75 | 315390 | 34623 | 0.9505 | 0.8108 | 0.7162 | 0.7605 | 0.8463 | 0.9615 | 0.0371 |
+
+For 104 hidden sensors, 15,170 of 21,388 active cases were identified in 18,607 predicted positives. Only 14,509 of 20,543 completed cases passed the diagnostic gate, with MAE 46.42. Full conditional coverage does not establish reliable identification of all congestion. At total outage coverage is zero and errors are undefined.
+
+### Additional masks
+
+Mean ± sample standard deviation over seeds 101–105 at each partial level. The original seed 42 is excluded. All duration errors are minutes. These spreads describe differences across masks on the same dates.
+
+| Hidden % | Locations | Method | MAE | RMSE | Median absolute error |
+|---|---|---|---:|---:|---:|
+| 25 | all | Heads | 43.81 ± 0.30 | 79.11 ± 0.47 | 21.17 ± 0.27 |
+| 25 | hidden | Heads | 46.71 ± 7.24 | 81.74 ± 14.91 | 22.75 ± 2.12 |
+| 25 | hidden | SensorPrior | 77.59 ± 5.95 | 105.38 ± 9.38 | 57.19 ± 2.34 |
+| 25 | visible | Heads | 42.50 ± 2.59 | 77.02 ± 6.08 | 20.60 ± 0.44 |
+| 25 | visible | XGBoost | 48.64 ± 2.42 | 76.45 ± 5.08 | 29.29 ± 0.77 |
+| 50 | all | Heads | 44.69 ± 0.37 | 80.34 ± 0.45 | 21.67 ± 0.27 |
+| 50 | hidden | Heads | 44.45 ± 3.37 | 77.35 ± 7.97 | 22.44 ± 0.68 |
+| 50 | hidden | SensorPrior | 73.92 ± 3.44 | 100.69 ± 5.00 | 55.47 ± 1.95 |
+| 50 | visible | Heads | 44.69 ± 3.10 | 82.20 ± 7.56 | 20.84 ± 0.37 |
+| 50 | visible | XGBoost | 50.57 ± 2.79 | 80.56 ± 6.12 | 29.83 ± 0.80 |
+| 75 | all | Heads | 46.13 ± 0.51 | 82.15 ± 0.98 | 22.63 ± 0.32 |
+| 75 | hidden | Heads | 45.96 ± 4.12 | 80.42 ± 8.79 | 23.04 ± 1.34 |
+| 75 | hidden | SensorPrior | 73.98 ± 4.01 | 101.14 ± 6.35 | 54.94 ± 1.26 |
+| 75 | visible | Heads | 45.47 ± 9.09 | 81.93 ± 18.10 | 21.64 ± 2.71 |
+| 75 | visible | XGBoost | 51.11 ± 8.21 | 79.99 ± 15.52 | 30.51 ± 2.86 |
+
+Mean hidden activity recall was .7304 ± .0358, .7138 ± .0217 and .6914 ± .0179 at nominal 25%, 50% and 75% hiding. The locations differ, so a lower MAE at one level need not mean that hiding more sensors helps.
+
+### Member 3 interface
+
+```python
+from src.forecasting.coverage_aware_duration import CoverageDuration
+
+model = CoverageDuration.load(device="cpu")
+result = model.predict(history_mph, observation_mask, sensor_ids, origins, availability)
+```
+
+Supply chronological mph and genuine masks (B,12,207), ordered IDs, B five-minute origin timestamps and optional binary visibility (207,), (12,207) or (B,12,207). Use sequential calls in batches around 32. No future targets are required. Results include sensor_id, origin, availability, observed_severity, congestion_status, congestion_probability, conditional_minutes, conditional_recovery rounded to the nearest second, prediction_valid, state_valid, source and uncertainty. A valid conditional duration for estimated_inactive is hypothetical. It does not assert current congestion. Keep the original genuine target masks during evaluation. Time-dependent availability is supported but fixed masks were assessed. No warning or placement policy was changed.
+
+### Reproduction
+
+```powershell
+$env:MPLCONFIGDIR = Join-Path $env:TEMP "metr-la-mpl"
+.\.venv\Scripts\python.exe -X faulthandler -u -m src.forecasting.train_coverage_aware_duration
+.\.venv\Scripts\python.exe -X faulthandler -u -m src.forecasting.evaluate_coverage_aware_duration
+.\.venv\Scripts\python.exe -m pytest tests/forecasting/test_coverage_aware_duration.py -q
+```
+
+The models/forecasting/coverage_aware_duration stem holds .pt weights, calibration and reference checks, .json training configuration and .npz sensor means. Under outputs/forecasting/coverage_aware_duration, duration.csv, coverage.csv, recovery.csv and current_state.csv have corresponding _robustness.csv summaries. See training_history.csv, training.json, assessment.json, error_distribution.png and robustness.png.
+
+The Task 11 isolated full-suite command passed all 89 tests in 18.48 seconds. The six new tests include three synthetic logic tests, one real block separation check and two saved-model tests on constructed inputs. Legacy split checks use a synthetic tail. Fresh-process evaluation and an independent forward scan verified the assessment durations. A separate public-interface reload reproduced errors and state AP at full coverage and the original 50% mask. Both plots verified. All 150 pre-existing model and output SHA-256 hashes matched.

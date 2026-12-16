@@ -970,3 +970,136 @@ $env:MPLCONFIGDIR = Join-Path $env:TEMP "metr-la-mpl"
 The evaluator also supports --stage references then --stage dropout for separate runs as used here. Run references first on the same data to avoid stale CSVs. Training writes only the new gru_attention_dropout.pt and .json under models/forecasting plus experiment reports. Under outputs/forecasting/gru_attention_dropout, training_history.csv lists all selection scores. training_report.json records the winner. availability.csv identifies every mask. overall.csv and horizons.csv include speed and severity by group. task8_comparison.csv isolates original masks. robustness.csv gives all seven means and SDs including each horizon. paired_differences.csv subtracts control from dropout. In pooled rows minutes=0 denotes all six leads. Four PNGs show losses, MAE, High recall and horizon comparisons.
 
 The Task 11 isolated suite command passed all 76 tests in 19.36 seconds. Three new synthetic tests cover dropout, supervision, perturbations and serialization. Two parameterized cases use real validation histories and freshly loaded CPU checkpoints, including HA fallback. Legacy split tests use a synthetic tail. The recomputed control matched all 13 nonempty Task 8 groups within floating-point rounding. All 116 pre-existing model and output files checked by SHA-256 were unchanged.
+
+## Model Improvement 3 — Coverage-aware probability of severe onset
+
+### What the probabilities mean
+
+Let X be the visible history, calendar and sensor identity, H the event that the current state is High and F any High in the next six five-minute steps. Using Task 4's unchanged p95 references and severity thresholds, the system returns three quantities.
+
+- q = P(H | X). When current speed is observed, this is exactly zero or one. Otherwise it is a learned probability, and current_state stays Unknown.
+- c = P(F | non-High now, X). It answers a conditional question even for a hidden origin. It is undefined at an observed High origin.
+- j = P(non-High now and F | X) = (1 − q)c. This marginalizes current-state uncertainty. An observed High origin has j = 0 because a new onset is ineligible, even if congestion persists. This is not the probability of any future High regardless of current state.
+
+For example, with q = .75 and c = .40 the joint risk is .10. The reported probabilities describe different populations. A high c alone at a hidden sensor cannot establish eligibility. No hard state assignment, alert threshold or warning is generated.
+
+### Architecture and training
+
+The Improvement 1 dropout checkpoint runs in evaluation mode without gradients. Visibility combines genuine readings, positive finite speeds and the external mask before standardization and encoding. Both heads receive the same 110 inputs per sensor. These comprise 64 attention context values, eight learned identity coordinates, twelve historical speed/free-flow ratios and their twelve visibility flags, six frozen forecast ratios, four cyclical origin calendar values, free-flow mph divided by 65, origin visibility, fraction of history visible and fraction of locations with any history. Hidden ratios are zeroed. A temporary forward hook reads the frozen attention output. Use sequential calls per model instance.
+
+Two separate 110 → 48 → 16 → 1 networks with ReLU hidden layers produce logits. The state head uses only artificially hidden origins with valid state labels. The onset head uses resolved Low/Medium origins across both visibility groups. Missing current labels never supervise either head. Known positive outcomes can contain gaps. A negative needs all six observations. Each block has its own complete 12+6 windows. Only the first block updates network weights. The selection block chooses the lowest binary cross entropy epoch for each head. Sigmoid regression on logits uses only the calibration block, separately for hidden state, observed onset and hidden onset. Joint risk combines the two calibrated components without a second fit.
+
+| Block in 2012, inclusive | Windows | State labels | Onset labels |
+|---|---:|---:|---:|
+| Fit Mar 1 00:00 to May 15 07:05 | 21,669 | 358,270 | 876,247 |
+| Select May 15 07:10 to May 23 07:05 | 2,287 | 171,932 | 411,979 |
+| Calibrate May 23 07:10 to May 27 07:05 | 1,135 | 85,795 | 207,148 |
+| Assess May 27 07:10 to Jun 4 04:45 | 2,259 | 421,905 known | 384,376 eligible and resolved |
+
+A uniform outage level per window hides 0, 52, 104 or 155 random sensors across the full history. Seeds 42, 43 and 44 independently generate training, selection and calibration scenarios. Fit samples 48 sensor rows per window without replacement after encoding all locations. Training used 25,840 High and 37,595 onset positives, no reweighting, seed 42, Adam .002, batches of 4,096 and 12 epochs. Both heads selected epoch 12. Calibration had 8,180 High among hidden state labels, 6,236 onsets in 130,372 observed cases and 4,039 in 76,776 hidden cases. Training through calibration took 29.56 s on CUDA.
+
+The frozen backbone saw the fitting and selection periods in its original training. Its checkpoint selection used validation including the later calibration and assessment dates. In-sample frozen features and previous development reuse limit independence. These are validation results. The reserved test split was untouched.
+
+### Evaluation populations and references
+
+Assessment has 394,167 known non-High origins, 27,738 already High and 45,708 unknown origins. Of the non-High cases, 9,791 lack a resolved outcome. The conditional population contains 13,565 positives and 370,811 negatives. Joint evaluation adds all 27,738 known High origins as structural negatives, giving 412,114 cases. Current-state scoring also includes unresolved futures. Visible state scores are exact observations and provide no evidence about hidden-state inference.
+
+Heads and Raw denote calibrated and original logits converted to probabilities. Sigmoid, Historical and Global are Task 11 controls. They abstain on hidden origins. For joint scoring their observed High cases receive zero. HourPrior uses only fit-block frequencies by sensor and hour, smoothed with 50 pseudo-observations from sensor then global rates, and uses the observed current state when visible. This independent offline reference remains available at total outage. The proposed estimator abstains if no historical observation is visible anywhere. Coverage is issued predictions divided by the target population. Compare controls on visible rows, never against the broader mixed population without accounting for coverage. AP is average precision. ECE uses ten equal-width probability bins weighted by count. Lower Brier, log loss and ECE are better.
+
+### Measured results on original Task 8 masks
+
+Percent hidden is nominal. Counts refer to scored sensor–origin pairs. Under every partial mask and normal coverage the new system covered 100% of each evaluable population, including hidden locations. Task 11 conditional coverage was 100% on visible and 0% on hidden, giving 49.97% overall with 104 hidden. At total outage the live systems both abstained (0% coverage). Metrics exclude unknown labels. Coverage on evaluable rows does not imply all raw windows have observations.
+
+| Hidden % | Group | Target | Method | Scored | Prevalence | AP | ROC-AUC | Brier | Log loss | ECE |
+|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 0 | all | conditional | Heads | 384376 | 0.0353 | 0.6581 | 0.9532 | 0.01863 | 0.07120 | 0.00201 |
+| 0 | all | conditional | Raw | 384376 | 0.0353 | 0.6581 | 0.9532 | 0.01865 | 0.07120 | 0.00217 |
+| 0 | all | conditional | Sigmoid | 384376 | 0.0353 | 0.6159 | 0.9477 | 0.01997 | 0.07611 | 0.00272 |
+| 0 | all | conditional | Historical | 384376 | 0.0353 | 0.5116 | 0.9286 | 0.02298 | 0.08911 | 0.00479 |
+| 0 | all | conditional | HourPrior | 384376 | 0.0353 | 0.2395 | 0.8911 | 0.03063 | 0.11357 | 0.00998 |
+| 25 | all | state | Heads | 421905 | 0.0657 | 0.9856 | 0.9985 | 0.00564 | 0.02042 | 0.00094 |
+| 25 | all | conditional | Heads | 384376 | 0.0353 | 0.6417 | 0.9500 | 0.01916 | 0.07342 | 0.00291 |
+| 25 | all | joint | Heads | 412114 | 0.0329 | 0.6057 | 0.9489 | 0.01906 | 0.07255 | 0.00281 |
+| 50 | all | state | Heads | 421905 | 0.0657 | 0.9513 | 0.9936 | 0.01138 | 0.04139 | 0.00245 |
+| 50 | all | conditional | Heads | 384376 | 0.0353 | 0.6248 | 0.9465 | 0.01975 | 0.07585 | 0.00335 |
+| 50 | all | joint | Heads | 412114 | 0.0329 | 0.5495 | 0.9403 | 0.02073 | 0.07879 | 0.00317 |
+| 50 | visible | conditional | Heads | 192074 | 0.0386 | 0.6872 | 0.9567 | 0.01930 | 0.07316 | 0.00347 |
+| 50 | visible | joint | Heads | 207327 | 0.0358 | 0.6872 | 0.9600 | 0.01788 | 0.06777 | 0.00322 |
+| 50 | visible | conditional | Raw | 192074 | 0.0386 | 0.6872 | 0.9567 | 0.01929 | 0.07302 | 0.00251 |
+| 50 | visible | joint | Raw | 207327 | 0.0358 | 0.6872 | 0.9600 | 0.01787 | 0.06765 | 0.00233 |
+| 50 | visible | conditional | Sigmoid | 192074 | 0.0386 | 0.6558 | 0.9517 | 0.02050 | 0.07767 | 0.00288 |
+| 50 | visible | joint | Sigmoid | 207327 | 0.0358 | 0.6558 | 0.9554 | 0.01899 | 0.07195 | 0.00266 |
+| 50 | visible | conditional | Historical | 192074 | 0.0386 | 0.5520 | 0.9337 | 0.02377 | 0.09160 | 0.00689 |
+| 50 | visible | joint | Historical | 207327 | 0.0358 | 0.5520 | 0.9387 | 0.02203 | 0.08486 | 0.00639 |
+| 50 | visible | conditional | HourPrior | 192074 | 0.0386 | 0.2601 | 0.8912 | 0.03306 | 0.12096 | 0.01179 |
+| 50 | visible | joint | HourPrior | 207327 | 0.0358 | 0.2601 | 0.8995 | 0.03063 | 0.11206 | 0.01092 |
+| 50 | hidden | state | Heads | 209815 | 0.0595 | 0.8083 | 0.9717 | 0.02288 | 0.08323 | 0.00493 |
+| 50 | hidden | conditional | Heads | 192302 | 0.0320 | 0.5420 | 0.9335 | 0.02019 | 0.07855 | 0.00459 |
+| 50 | hidden | joint | Heads | 204787 | 0.0300 | 0.3216 | 0.9121 | 0.02361 | 0.08995 | 0.00440 |
+| 50 | hidden | state | Raw | 209815 | 0.0595 | 0.8083 | 0.9717 | 0.02282 | 0.08292 | 0.00341 |
+| 50 | hidden | conditional | Raw | 192302 | 0.0320 | 0.5420 | 0.9335 | 0.02019 | 0.07834 | 0.00362 |
+| 50 | hidden | joint | Raw | 204787 | 0.0300 | 0.3230 | 0.9122 | 0.02359 | 0.08970 | 0.00389 |
+| 50 | hidden | state | HourPrior | 209815 | 0.0595 | 0.4163 | 0.9182 | 0.04274 | 0.14440 | 0.00872 |
+| 50 | hidden | conditional | HourPrior | 192302 | 0.0320 | 0.2114 | 0.8903 | 0.02821 | 0.10618 | 0.00817 |
+| 50 | hidden | joint | HourPrior | 204787 | 0.0300 | 0.1727 | 0.8741 | 0.02684 | 0.10478 | 0.00617 |
+| 75 | all | state | Heads | 421905 | 0.0657 | 0.8910 | 0.9839 | 0.01828 | 0.06620 | 0.00326 |
+| 75 | all | conditional | Heads | 384376 | 0.0353 | 0.5892 | 0.9391 | 0.02083 | 0.08028 | 0.00346 |
+| 75 | all | joint | Heads | 412114 | 0.0329 | 0.4522 | 0.9245 | 0.02324 | 0.08823 | 0.00318 |
+
+With no artificial outage conditional AP increased from .6159 to .6581 relative to XGBoost. At 104 hidden, on the identical 192,074 visible eligible rows, AP increased from .6558 to .6872 and Brier decreased from .02050 to .01930. However, visible ECE rose from .00288 to .00347. On the hidden eligible population the hour prior had AP .2114 against .5420 for the new method. On the broader hidden joint population AP was .3216 versus .1727. The gap between conditional and joint scores reflects different tasks and populations. Uncertainty about who is already High matters.
+
+Sigmoid scaling did not consistently improve calibration. At 104 hidden, hidden state ECE increased from .00341 to .00493 and hidden conditional ECE from .00362 to .00459. Joint hidden AP fell from .3230 to .3216. Calibration prevalence and conditions vary by date and location. The assessment results did not change the saved mapping.
+
+The deterministic dropout reference checks whether any future forecast reaches High, scored only where the genuine origin is eligible and outcome resolved. It supplies a binary prediction. We compared the same count of top-ranked conditional probabilities per group with stable ties, without selecting a warning threshold. At 104 hidden, overall the speed reference detected 3,148 true positives in 4,072 predictions (precision .7731, recall .2321). The new ranking found 3,444 (.8458, .2539). Restricted to hidden sensors the comparison was 1,667 versus 1,821 hits in 2,458 predictions each. Visible counts tied at 1,481 in 1,614. Ranking separately within groups can change totals. This retrospective comparison assumes eligibility for scoring and cannot determine live hidden eligibility.
+
+### Additional masks from Improvement 1
+
+Read availability.csv directly and cross-checked seed 42 with Task 8. Seeds 101–105 supply five additional configurations per partial level. These are means and sample standard deviations for the calibrated heads only. See robustness.csv for every metric and comparator.
+
+| Hidden % | Group | Target | AP mean ± SD | Brier mean ± SD |
+|---|---|---|---:|---:|
+| 25 | all | conditional | 0.6387 ± 0.0036 | 0.01924 ± 0.00009 |
+| 25 | all | joint | 0.5880 ± 0.0130 | 0.01957 ± 0.00035 |
+| 25 | hidden | conditional | 0.6000 ± 0.0452 | 0.02141 ± 0.00262 |
+| 25 | hidden | joint | 0.3468 ± 0.0219 | 0.02632 ± 0.00333 |
+| 25 | hidden | state | 0.8266 ± 0.0394 | 0.02495 ± 0.00204 |
+| 25 | visible | conditional | 0.6513 ± 0.0134 | 0.01851 ± 0.00079 |
+| 25 | visible | joint | 0.6513 ± 0.0134 | 0.01729 ± 0.00076 |
+| 50 | all | conditional | 0.6144 ± 0.0071 | 0.02004 ± 0.00022 |
+| 50 | all | joint | 0.5157 ± 0.0190 | 0.02160 ± 0.00046 |
+| 50 | hidden | conditional | 0.5704 ± 0.0301 | 0.02151 ± 0.00156 |
+| 50 | hidden | joint | 0.3292 ± 0.0142 | 0.02588 ± 0.00179 |
+| 50 | hidden | state | 0.8033 ± 0.0294 | 0.02520 ± 0.00158 |
+| 50 | visible | conditional | 0.6539 ± 0.0277 | 0.01854 ± 0.00127 |
+| 50 | visible | joint | 0.6539 ± 0.0277 | 0.01730 ± 0.00123 |
+| 75 | all | conditional | 0.5775 ± 0.0092 | 0.02110 ± 0.00025 |
+| 75 | all | joint | 0.4289 ± 0.0160 | 0.02372 ± 0.00035 |
+| 75 | hidden | conditional | 0.5486 ± 0.0176 | 0.02142 ± 0.00059 |
+| 75 | hidden | joint | 0.3144 ± 0.0104 | 0.02539 ± 0.00090 |
+| 75 | hidden | state | 0.7922 ± 0.0089 | 0.02569 ± 0.00139 |
+| 75 | visible | conditional | 0.6469 ± 0.0307 | 0.02016 ± 0.00190 |
+| 75 | visible | joint | 0.6469 ± 0.0307 | 0.01872 ± 0.00169 |
+
+Across additional 50% masks, mean visible conditional AP was .6539 versus .6200 for XGBoost. Mean hidden conditional AP was .5704 versus .2266 for HourPrior. Hidden joint AP was only .3292. A single neural training seed, shared validation period, temporally overlapping windows and fixed spatial masks limit conclusions. Time-varying masks are accepted but not validated here. Training hides whole histories, so natural origin gaps with earlier readings can differ from training conditions. The state estimate is a binary posterior over High versus non-High. No Low versus Medium imputation, confidence interval or independent calibration guarantee is provided.
+
+### Inference and reproduction
+
+```python
+from src.forecasting.coverage_aware_probability import CoverageProbability
+
+model = CoverageProbability.load(device="cpu")
+result = model.predict(history_mph, observation_mask, sensor_ids, origins, availability)
+```
+
+Use batches of about 32 histories. Supply chronological mph and observation masks (B,12,207), ordered IDs, B final history timestamps and optional availability (207,), (12,207) or (B,12,207). No future observations are needed. The DataFrame includes sensor_id, origin, horizon_minutes, availability, current_state, state_source, current_high_probability, conditional_onset_probability, joint_onset_probability, prediction_valid, conditional_valid, uncertainty and source. Observed High has a valid joint zero and undefined conditional estimate. Hidden or missing origins with accessible network history report estimated state provenance, latent_state uncertainty and no categorical assertion. Total absence returns no_visible_history, abstain and NaN probabilities. The live API never presents offline priors as measurements. Task 12's threshold belongs to its original estimator only.
+
+```powershell
+$env:MPLCONFIGDIR = Join-Path $env:TEMP "metr-la-mpl"
+.\.venv\Scripts\python.exe -X faulthandler -u -m src.forecasting.train_coverage_aware_probability
+.\.venv\Scripts\python.exe -X faulthandler -u -m src.forecasting.evaluate_coverage_aware_probability
+.\.venv\Scripts\python.exe -m pytest tests/forecasting/test_coverage_aware_probability.py -q
+```
+
+The model stem models/forecasting/coverage_aware_probability has .pt head weights and calibration with backbone hash, .json training metadata and .npz offline priors. Outputs in outputs/forecasting/coverage_aware_probability include metrics.csv, current_state.csv, coverage.csv, calibration.csv, deterministic.csv, robustness.csv, detection_robustness.csv, training_history.csv, training.json, assessment.json, precision_recall.png and reliability.png. Plots show visible and hidden results at 104 hidden. All-mask curves are recorded as calibration bins for reliability analysis.
+
+The isolated Task 11 suite command above passed all 83 tests in 23.49 seconds. New tests include three synthetic checks, one real chronological separation check and three saved-model checks with constructed histories. Legacy loader tests used the documented synthetic tail. Fresh-process evaluation and a separate public-interface pass reproduced state, conditional and joint AP, ROC-AUC, Brier and log loss on visible and hidden validation rows for the original 50% mask. Both plots opened successfully. SHA-256 checks matched all 135 previously recorded model and output files.

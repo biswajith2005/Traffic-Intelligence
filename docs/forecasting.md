@@ -679,3 +679,169 @@ The returned DataFrame identifies model, sensor_id, origin, current_state, state
 Separate artifacts under `models/forecasting/` are duration.ubj, duration_means.npz and duration.json. Under `outputs/forecasting/duration/`, see training_report.json, validation_counts.json, overall_metrics.csv, duration_ranges.csv, severity_metrics.csv, recovery_30.csv, coverage.csv, missing_sensors.csv, actual_vs_predicted.png, errors.png and comparison.png.
 
 All 56 tests passed in 15.77 s. Independent validation checks reproduced the grouped errors and recovery counts and verified the three plots. All 73 previously recorded file hashes matched. The test split remained reserved.
+
+## Task 11 — Probability of entering High within 30 minutes
+
+Task 9 predicts severity at individual timestamps. Here the outcome is at least one High in the next six five-minute observations given an observed Low or Medium now. Task 4 warning_labels uses the saved training p95 references and unchanged ratio thresholds. A confirmed High establishes a positive even across gaps. Six observed non-High states establish a negative. Other futures are unresolved. Missing origins and already High origins are ineligible, with separate statuses.
+
+### Chronological protocol
+
+Inclusive METR-LA timestamps in 2012. Each block starts fresh with 12 readings and reserves six future readings. First origin is start plus 55 minutes and last origin is end minus 30 minutes. Neither histories nor targets straddle boundaries. The fixed free-flow definitions use the original full training split, including selection, as required. Calibration and assessment are entirely later.
+
+| Block | Start | End | Windows | Known | Positive | Negative | Unresolved eligible |
+|---|---|---|---:|---:|---:|---:|---:|
+| Fit | Mar 01 00:00 | May 15 07:05 | 21,669 | 3,778,390 | 161,322 | 3,617,068 | 76,215 |
+| Selection | May 15 07:10 | May 23 07:05 | 2,287 | 411,979 | 19,445 | 392,534 | 4,586 |
+| Calibration | May 23 07:10 | May 27 07:05 | 1,135 | 207,148 | 10,275 | 196,873 | 2,372 |
+| Assessment | May 27 07:10 | Jun 04 04:45 | 2,259 | 384,376 | 13,565 | 370,811 | 9,791 |
+
+- Global frequency was 4.2696% across all known fitting cases. Historical uses sensor, observed state and origin hour. Each estimate is (events + 50 × parent rate) / (count + 50). Parents successively pool over hours, sensors and states, falling back to global. Empty groups inherit the parent.
+- XGBoost 3.4.1 binary logistic used a simple uniform draw without replacement (seed 42), 36,367 positive and 813,633 negative cases (4.2785%), no class weighting or rebalancing. Task 10's 52 history features include visible speeds and masks, changes, rolling statistics, ratios, current state, persistence, sensor index and origin calendar. Only labels use future observations. Float32 features built in 32,768-row blocks used 168.61 MiB for the sampled matrix, excluding library overhead.
+- CPU histogram trees used four threads, depth 7, learning rate 0.08, minimum child weight 10, max_bin 128 and log-loss early stopping with patience 15. Selection favored the full 200 trees. Fit took 61.33 seconds and the full training pipeline took 67.92 seconds.
+- Sigmoid calibration fits logistic regression on the frozen classifier margin z using only the calibration block. The mapping is sigmoid(1.017606 z + 0.099369). Calibration prevalence was 4.96%, versus 3.53% on assessment. The positive slope preserves rank.
+
+### Assessment on the later validation block
+
+All methods covered the same 384,376 known eligible outcomes (3.5291% positive). There were also 27,738 already High and 45,708 unknown origins. AP is average precision on the precision-recall curve. ECE is the count-weighted absolute gap between mean prediction and observed frequency in ten equal-width probability bins. Lower Brier, log loss and ECE are better.
+
+| Method | AP | ROC-AUC | Brier | Log loss | ECE |
+|---|---:|---:|---:|---:|---:|
+| Global | .03529 | .50000 | .034100 | .153390 | .007405 |
+| Historical | .51157 | .92861 | .022978 | .089107 | .004792 |
+| XGBoost | .61587 | .94771 | .019996 | .076158 | .002791 |
+| Sigmoid | .61587 | .94771 | .019973 | .076112 | .002718 |
+
+Calibration improved the three aggregate errors slightly. Raw mean risk (3.496%) was closer to prevalence than calibrated mean risk (3.634%). The lowest bin contains 357,680 observations, so small ECE can obscure errors elsewhere. For example the highest bin predicted 92.82% and observed 97.24% across 653 cases.
+
+The frozen attention model predicted any High in six steps in 3,438 cases. Of these, 3,059 were correct (88.98% precision, 22.55% recall, .3598 F1). Ranking the same number by calibrated probability found 2,947 (85.72%, 21.73%, .3466). Stable ties follow time then sensor order. This retrospective equal-count check favors attention at that volume. The deterministic reference supplies no probability. No operational cutoff was selected. The earlier attention checkpoint used validation during its own model selection, so this reference has prior exposure to the validation period. Overlapping windows within blocks also mean these are correlated observations.
+
+### Availability and integration
+
+Fixed Task 8 masks (seed 42) were applied only to input visibility. The known target population stayed constant. Visible coverage was 100% wherever applicable, hidden coverage 0%. No error is defined where all predictions abstain.
+
+| Hidden locations | Visible known | Hidden known | Visible sigmoid AP | Visible Brier |
+|---:|---:|---:|---:|---:|
+| 0 | 384,376 | 0 | .61587 | .01997 |
+| 52 | 286,686 | 97,690 | .62374 | .02076 |
+| 104 | 192,074 | 192,302 | .65575 | .02050 |
+| 155 | 96,360 | 288,016 | .66944 | .02104 |
+| 207 | 0 | 384,376 | undefined | undefined |
+
+These preliminary checks compare changing visible populations. Higher visible AP does not establish robustness. The classifier operates independently per sensor and cannot establish eligibility at a hidden origin. Known outcomes may overrepresent well-observed locations and positives confirmed despite gaps.
+
+Use `OnsetModel.load().predict(history_mph, mask, sensor_ids, origins, availability=None)` from `src.forecasting.severe_probability`. Supply chronological mph histories and genuine masks (B,12,207), ordered IDs and B final timestamps. Optional visibility accepts (207,), (12,207) or (B,12,207). Hidden and forward-filled readings are excluded before feature computation. Output rows contain sensor_id, origin, current_state, probability (sigmoid), horizon_minutes, prediction_valid, availability and eligibility. Unknown and already_severe return NaN. The estimate method provides all four probability arrays. Neither interface needs future truth.
+
+### Reproduction
+
+```powershell
+.\.venv\Scripts\python.exe -m src.forecasting.severe_probability
+.\.venv\Scripts\python.exe -m src.forecasting.evaluate_probability
+.\.venv\Scripts\python.exe -m pytest tests/forecasting/test_probability.py -q
+```
+
+Models under models/forecasting/ are onset.ubj, onset.npz, onset_flow.npz and onset.json. The probability directory under outputs/forecasting/ contains training_report.json, class_distribution.csv, metrics.csv, calibration.csv, attention_events.csv, matched_events.csv, coverage.csv, missing_sensors.csv and precision_recall, roc, distribution and reliability PNGs.
+
+All 63 tests passed in 31.21 seconds with the isolation fixture below. Two older integration modules normally construct a temporary test split from the full raw series. To avoid accessing held-out data, this run replaced the raw loader in memory with reconstructed development observations and a synthetic tail. It checks split mechanics but does not verify raw file loading or real held-out values. No test files or datasets were changed by this substitution. An independent calculation reproduced the sigmoid coefficients, Brier score and matched true positives.
+
+```powershell
+$env:MPLCONFIGDIR = Join-Path $env:TEMP "metr-la-mpl"
+@'
+import pytest, pandas as pd
+from src.forecasting import data_loader, preprocess
+def development_fixture():
+    frames = [preprocess.load_split(k) for k in ("train","validation")]
+    data = pd.concat([x.where(m==1,0.) for x,m in frames])
+    tail = pd.DataFrame(50.,index=pd.date_range(data.index[-1]+pd.Timedelta(minutes=5), periods=6854, freq="5min",name="timestamp"),columns=data.columns)
+    return pd.concat([data,tail])
+data_loader.load_metr_la = development_fixture
+raise SystemExit(pytest.main(["tests/forecasting","-q","--tb=short"]))
+'@ | .\.venv\Scripts\python.exe -
+```
+
+## Task 12 — Early warnings for severe onset
+
+At an observed Low or Medium origin, warn when Task 11's frozen sigmoid probability of High in the next six five-minute steps is **at least 0.120**. Task 4 severity thresholds and training free-flow references are unchanged. A High confirms an event even across gaps. A negative requires six observed non-High steps. Unknown outcomes stay unscored.
+
+### Threshold selection
+
+Both blocks previously contributed to Task 11 assessment and earlier validation studies including attention checkpoint selection. Neither fitted the probability classifier or sigmoid. No retraining or recalibration occurred. These are reused development results.
+
+| Validation block (2012, inclusive) | First and last origin | Windows | Known | Positive |
+|---|---|---:|---:|---:|
+| Selection May 27 07:10 through May 31 07:05 | May 27 08:05 through May 31 06:35 | 1135 | 214001 | 6726 |
+| Assessment May 31 07:10 through June 4 04:45 | May 31 08:05 through June 4 04:15 | 1107 | 167543 | 6439 |
+
+Each block constructs its own 12-step histories and six-step futures, dropping 17 cross-boundary windows. The first four days after calibration select thresholds from 0 through 1 in steps of .001. F2 = 5TP / (5TP + 4FN + FP) emphasizes missed events. F1 = 2TP / (2TP + FN + FP). Ties favor higher thresholds. The precision alternative maximizes recall at selection precision of at least 80% (otherwise highest precision). This is a provisional research goal. Undefined ratios are blank.
+
+| Objective | Sigmoid cutoff | Selection precision | Recall | F1 | F2 | Historical cutoff |
+|---|---:|---:|---:|---:|---:|---:|
+| F2 | .120 | .4150 | .7481 | .5338 | .6446 | .160 |
+| F1 | .275 | .5869 | .5965 | .5917 | .5945 | .281 |
+| Higher precision | .629 | .8001 | .3213 | .4585 | .3650 | .655 |
+
+### Later validation assessment
+
+There were 175,288 eligible origins, 14,588 already High and 39,273 missing. All methods covered every eligible origin under normal availability. Of 11,058 proposed warnings, 252 had unresolved outcomes among 7,745 unresolved eligible labels. False alarms per 1,000 use known eligible outcomes. Attention checks for any predicted High. All thresholds were locked before assessment.
+
+| Method | Scored warnings | TP | FP | TN | FN | Precision | Recall | F1 | F2 | False per 1,000 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| No warning | 0 | 0 | 0 | 161104 | 6439 | undefined | 0 | 0 | 0 | 0 |
+| Attention | 1368 | 1245 | 123 | 160981 | 5194 | .9101 | .1934 | .3189 | .2295 | .73 |
+| Historical .160 | 10253 | 4014 | 6239 | 154865 | 2425 | .3915 | .6234 | .4809 | .5574 | 37.24 |
+| Sigmoid .120 | 10806 | 4798 | 6008 | 155096 | 1641 | .4440 | .7451 | .5565 | .6561 | 35.86 |
+| Sigmoid .275 | 6919 | 3980 | 2939 | 158165 | 2459 | .5752 | .6181 | .5959 | .6090 | 17.54 |
+| Sigmoid .629 | 3120 | 2381 | 739 | 160365 | 4058 | .7631 | .3698 | .4982 | .4123 | 4.41 |
+
+F2 selection produced 3.73% false positives among negatives and missed 25.49% of positive windows. Compared with .275 it gained 818 positive windows at the cost of 3,069 more false positives. The .629 option fell short of 80% precision on later dates.
+
+### Timing and unique episodes
+
+Of 4,798 true positives, 46 had a gap before first observed High that could conceal onset. Mean lead to first observed High was 12.62 minutes including these cases. The 4,752 uninterrupted detections averaged 12.54 minutes. Both had median 10 and range 5–30 minutes. Timing resolution is five minutes.
+
+Each sensor's maximal consecutive High run is one severe episode. Either Medium or Low ends it, even though Task 10 duration continues through Medium. Gaps separate observed runs without confirming recovery. Of 2,155 runs, 155 touched missing data or block edges at either boundary and 70 more lacked a usable origin. Each remaining episode had an eligible origin whose first High was the run start without an intervening gap. Only that first High receives credit. Earliest warning means largest qualifying lead. No cooldown suppresses repeats.
+
+| Method | Detected | Missed | Episode recall | Detected with repeats |
+|---|---:|---:|---:|---:|
+| No warning | 0 | 1930 | 0% | 0 |
+| Attention | 839 | 1091 | 43.47% | 237 |
+| Historical | 1756 | 174 | 90.98% | 872 |
+| Sigmoid .120 | 1853 | 77 | 96.01% | 1013 |
+
+Earliest episode warnings averaged 13.26 minutes, median 10, range 5–30. There were 2,846 extra warnings across the 54.67% of detected episodes with repeats. A single late hit can credit a whole episode.
+
+| Lead minutes | Uninterrupted windows | Windows at least this early | Episodes | Episodes at least this early |
+|---|---:|---:|---:|---:|
+| 5 | 1850 | 100% | 828 | 100% |
+| 10 | 983 | 61.07% | 314 | 55.32% |
+| 15 | 660 | 40.38% | 159 | 38.37% |
+| 20 | 509 | 26.49% | 115 | 29.79% |
+| 25 | 411 | 15.78% | 100 | 23.58% |
+| 30 | 339 | 7.13% | 337 | 18.19% |
+
+### Preliminary Task 8 fixed masks
+
+Seed 42 masks preserve all labels. Coverage includes all 175,288 eligible origins. Conditional metrics use known outcomes with predictions. System recall counts unavailable positives as misses. Lost hits isolate unavailable positives that received warnings at full coverage. Visible coverage was 100% and hidden coverage 0% where applicable.
+
+| Hidden | Coverage | Abstentions | Visible recall | Unavailable positives | Lost hits | System recall | System episode recall |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 100% | 0 | 74.51% | 0 | 0 | 74.51% | 96.01% |
+| 52 | 74.48% | 44739 | 74.68% | 1364 | 1008 | 58.86% | 75.28% |
+| 104 | 49.30% | 88864 | 76.76% | 2928 | 2103 | 41.85% | 55.96% |
+| 155 | 24.75% | 131911 | 76.29% | 4566 | 3369 | 22.19% | 30.36% |
+| 207 | 0% | 175288 | undefined | 6439 | 4798 | 0% | 0% |
+
+Fixed masks were checked against full-visibility decisions before counting visible episode hits. Visible populations change. One mask per level, correlated windows, uncertain onset and short validation periods limit conclusions. F2 does not encode actual costs of false alarms or repeated notifications.
+
+### Interface and reproduction
+
+Use `EarlyWarning.load().predict(history_mph, mask, sensor_ids, origins, availability=None)` from `src.forecasting.early_warning`. Supply chronological mph and genuine masks (B,12,207), ordered IDs and B last timestamps. Optional visibility accepts (207,), (12,207) or (B,12,207). Task 11 masks inputs before feature construction. No future truth is needed. The DataFrame provides sensor_id, origin, current_state, probability, horizon_minutes, threshold, warning_status, prediction_valid, eligibility, availability and abstention_reason. States are early_warning, no_warning, already_severe and insufficient_data. Hidden sensors, missing origins or unavailable probabilities abstain. NaN means unavailable. Infinite or out-of-range probabilities raise errors.
+
+```powershell
+$env:MPLCONFIGDIR = Join-Path $env:TEMP "metr-la-mpl"
+.\.venv\Scripts\python.exe -m src.forecasting.evaluate_early_warning
+.\.venv\Scripts\python.exe -m pytest tests/forecasting/test_early_warning.py -q
+```
+
+Configuration is stored in models/forecasting/early_warning.json and outputs/forecasting/early_warning/thresholds.json. Reports include thresholds.csv, overall.csv, baselines.csv, detected_windows.csv, lead_time.csv, episodes.csv, episode_metrics.csv, coverage.csv and missing_sensors.csv. Figures show precision/recall, F1/F2, false-alarm trade-off, lead times and a timeline for the sensor with the most observed High assessment origins (first in sensor order on ties).
+
+Run the Task 11 isolated suite command above for all tests. All 71 passed in 16.62 seconds. Seven new tests use synthetic inputs or stubs. One uses saved artifacts and real validation histories and skips if the threshold file is absent. Legacy split checks used the synthetic tail described above. A separate validation pass through public inference reproduced the confusion matrix and verified warning counts and earliest leads for all 1,930 evaluable episodes. All five PNGs verified.

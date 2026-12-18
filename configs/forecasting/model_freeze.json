@@ -1,0 +1,1777 @@
+{
+  "schema_version": 1,
+  "status": "frozen",
+  "baseline_commit": "380963575940b1a04804704ff5fb8862a5943e1b",
+  "created_utc": "2026-12-16T12:55:20+00:00",
+  "dataset": "METR-LA",
+  "camera_placement": "pending Member 3 finalization",
+  "final_test": "reserved and excluded",
+  "python": "3.12.10",
+  "packages": {
+    "torch": "2.11.0+cu128",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "tables": "3.11.1",
+    "matplotlib": "3.11.2",
+    "pillow": "13.0.0",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.10.0",
+    "xgboost": "3.4.1",
+    "pytest": "9.2.0"
+  },
+  "seed": 42,
+  "sensors": 207,
+  "window": {
+    "history": 12,
+    "horizon": 6,
+    "interval_minutes": 5,
+    "stride": 1
+  },
+  "thresholds": {
+    "free_flow_quantile": 0.95,
+    "low_ratio": 0.75,
+    "medium_ratio": 0.5
+  },
+  "severity_codes": {
+    "-1": "Unknown",
+    "0": "Low",
+    "1": "Medium",
+    "2": "High"
+  },
+  "warning": {
+    "variant": "raw",
+    "strategy": "shared",
+    "cuts": [
+      0.119
+    ],
+    "policy": "threshold"
+  },
+  "inputs": {
+    "history_mph": "[B,12,207] oldest first",
+    "mask": "[B,12,207] genuine positive finite observations only",
+    "sensor_ids": "207 strings ordered as graph_sensor_locations.csv",
+    "origins": "[B] last history timestamps",
+    "forecast_times": "[B,6] +5 to +30 minutes",
+    "availability": "optional [207], [12,207] or [B,12,207], 1 enabled, 0 hidden. Combine with genuine mask."
+  },
+  "units": {
+    "speed": "mph",
+    "duration": "minutes conditional on Medium or High",
+    "probability": "fraction [0,1]",
+    "time": "datetime64[ns] dataset clock"
+  },
+  "schemas": {
+    "probability": [
+      "sensor_id",
+      "origin",
+      "horizon_minutes",
+      "availability",
+      "current_state",
+      "state_source",
+      "current_high_probability",
+      "conditional_onset_probability",
+      "joint_onset_probability",
+      "prediction_valid",
+      "conditional_valid",
+      "uncertainty",
+      "source"
+    ],
+    "duration": [
+      "sensor_id",
+      "origin",
+      "availability",
+      "observed_severity",
+      "congestion_status",
+      "congestion_probability",
+      "conditional_minutes",
+      "conditional_recovery",
+      "prediction_valid",
+      "state_valid",
+      "source",
+      "uncertainty"
+    ],
+    "warning": [
+      "sensor_id",
+      "origin",
+      "availability",
+      "current_state",
+      "state_source",
+      "current_high_probability",
+      "conditional_onset_probability",
+      "joint_onset_probability",
+      "warning_score",
+      "threshold",
+      "warning_status",
+      "prediction_valid",
+      "source",
+      "uncertainty",
+      "variant",
+      "horizon_minutes"
+    ],
+    "speed": {
+      "mph": "float[B,6,207]",
+      "fallback": "optional bool[B]"
+    },
+    "severity": {
+      "labels": "int8[B,6,207]",
+      "ratios": "float[B,6,207]",
+      "valid": "bool[B,6,207]",
+      "clipped": "bool[B,6,207]",
+      "names": "str[B,6,207]",
+      "sensor_ids": "str[207]",
+      "forecast_times": "optional datetime[B,6]"
+    }
+  },
+  "proposed": [
+    "speed",
+    "severity",
+    "probability",
+    "duration",
+    "warning"
+  ],
+  "registry": {
+    "speed": {
+      "role": "proposed",
+      "source": "src/forecasting/gru_attention_model.py",
+      "interface": "AttentionForecast.load(path=train_gru_attention_dropout.CHECKPOINT).predict",
+      "depends_on": [
+        "historical_average",
+        "scaler"
+      ],
+      "artifacts": [
+        "models/forecasting/gru_attention_dropout.pt",
+        "models/forecasting/gru_attention_dropout.json"
+      ],
+      "description": "Frozen dropout-trained GRU with masked attention. Explicit dropout checkpoint path required. Whole-network outage uses Historical Average.",
+      "epoch": 12
+    },
+    "severity": {
+      "role": "proposed",
+      "source": "src/forecasting/congestion_severity.py",
+      "interface": "predict_severity",
+      "depends_on": [
+        "speed",
+        "free_flow"
+      ],
+      "artifacts": [],
+      "description": "Floor finite negative predictions at zero for severity only. Divide mph by per-sensor free flow. Nonfinite predictions are unknown."
+    },
+    "probability": {
+      "role": "proposed",
+      "source": "src/forecasting/coverage_aware_probability.py",
+      "interface": "CoverageProbability.load().predict",
+      "depends_on": [
+        "speed",
+        "free_flow"
+      ],
+      "artifacts": [
+        "models/forecasting/coverage_aware_probability.pt",
+        "models/forecasting/coverage_aware_probability.json"
+      ],
+      "description": "Frozen features, High state and conditional onset heads. Report calibrated estimates. Expose raw sigmoid via estimate. Abstain without network history.",
+      "width": 110
+    },
+    "duration": {
+      "role": "proposed",
+      "source": "src/forecasting/coverage_aware_duration.py",
+      "interface": "CoverageDuration.load().predict",
+      "depends_on": [
+        "speed",
+        "free_flow"
+      ],
+      "artifacts": [
+        "models/forecasting/coverage_aware_duration.pt",
+        "models/forecasting/coverage_aware_duration.json"
+      ],
+      "description": "Uses CoverageProbability.features only. Separate calibrated Medium-or-High head. Conditional median to Low. Observed Low or complete outage yields no duration.",
+      "loss": "mae",
+      "epoch": 10,
+      "state_epoch": 12
+    },
+    "warning": {
+      "role": "proposed",
+      "source": "src/forecasting/coverage_aware_early_warning.py",
+      "interface": "CoverageWarning.load().predict",
+      "depends_on": [
+        "probability"
+      ],
+      "artifacts": [
+        "models/forecasting/coverage_aware_early_warning.json"
+      ],
+      "description": "Raw sigmoid before calibration. Observed non-High uses conditional onset, missing current state uses joint risk. No new alert for observed High. Abstain on total outage."
+    },
+    "scaler": {
+      "role": "preprocessing",
+      "source": "src/forecasting/scaler.py",
+      "interface": "SensorScaler.load",
+      "depends_on": [],
+      "artifacts": [
+        "data/metr_la/processed/sequences/scaler.npz"
+      ],
+      "description": "Training-only per-sensor mean and population SD. Embedded in neural weights."
+    },
+    "free_flow": {
+      "role": "preprocessing",
+      "source": "src/forecasting/targets.py",
+      "interface": "FreeFlow.load",
+      "depends_on": [],
+      "artifacts": [
+        "data/metr_la/processed/free_flow.npz"
+      ],
+      "description": "Training-only valid speed p95 by sensor in mph."
+    },
+    "historical_average": {
+      "role": "baseline",
+      "source": "src/forecasting/historical_average.py",
+      "interface": "HistoricalAverage.load().predict",
+      "depends_on": [],
+      "artifacts": [
+        "models/forecasting/historical_average.npz"
+      ],
+      "description": "Sensor/week slot then daily slot, sensor mean, global mean. No live history needed.",
+      "min_count": 1
+    },
+    "persistence": {
+      "role": "baseline",
+      "source": "src/forecasting/historical_average.py",
+      "interface": "persistence",
+      "depends_on": [
+        "historical_average"
+      ],
+      "artifacts": [],
+      "description": "Latest visible speed in history or training fallback."
+    },
+    "xgboost_speed": {
+      "role": "baseline",
+      "source": "src/forecasting/xgboost_model.py",
+      "interface": "XGBoostForecast.load().predict",
+      "depends_on": [],
+      "artifacts": [
+        "models/forecasting/xgboost.ubj",
+        "models/forecasting/xgboost.json"
+      ],
+      "description": "Shared mph regression with horizon feature and masked lags."
+    },
+    "gru": {
+      "role": "control",
+      "source": "src/forecasting/gru_model.py",
+      "interface": "GRUForecast.load().predict",
+      "depends_on": [
+        "scaler"
+      ],
+      "artifacts": [
+        "models/forecasting/gru.pt",
+        "models/forecasting/gru.json"
+      ],
+      "description": "Ordinary sensor-wise recurrent baseline. Use AttentionForecast wrapper with historical_average for paired outage comparisons."
+    },
+    "attention": {
+      "role": "control",
+      "source": "src/forecasting/gru_attention_model.py",
+      "interface": "AttentionForecast.load().predict",
+      "depends_on": [
+        "historical_average",
+        "scaler"
+      ],
+      "artifacts": [
+        "models/forecasting/gru_attention.pt",
+        "models/forecasting/gru_attention.json"
+      ],
+      "description": "Original attention trained without artificial sensor dropout."
+    },
+    "severity_controls": {
+      "role": "control",
+      "source": "src/forecasting/congestion_severity.py",
+      "interface": "predict_severity",
+      "depends_on": [
+        "free_flow",
+        "historical_average",
+        "persistence",
+        "xgboost_speed",
+        "gru",
+        "attention"
+      ],
+      "artifacts": [],
+      "description": "Same ratio mapping on each comparison forecast."
+    },
+    "majority": {
+      "role": "baseline",
+      "source": "src/forecasting/evaluate_severity.py",
+      "interface": "training majority",
+      "depends_on": [],
+      "artifacts": [
+        "outputs/forecasting/targets/summary.csv"
+      ],
+      "description": "Always Low based on training labels. No fitted weights."
+    },
+    "xgboost_duration": {
+      "role": "control",
+      "source": "src/forecasting/congestion_duration.py",
+      "interface": "DurationModel.load().predict",
+      "depends_on": [
+        "free_flow"
+      ],
+      "artifacts": [
+        "models/forecasting/duration.ubj",
+        "models/forecasting/duration.json",
+        "models/forecasting/duration_means.npz"
+      ],
+      "description": "Completed-case raw-minute regression at observed active origins."
+    },
+    "historical_duration": {
+      "role": "baseline",
+      "source": "src/forecasting/congestion_duration.py",
+      "interface": "DurationModel.predict (Historical mean)",
+      "depends_on": [
+        "xgboost_duration"
+      ],
+      "artifacts": [
+        "models/forecasting/duration_means.npz"
+      ],
+      "description": "Mean completed minutes by sensor and observed severity, with pooled fallbacks."
+    },
+    "recovery_reference": {
+      "role": "baseline",
+      "source": "src/forecasting/congestion_duration.py",
+      "interface": "forecast_recovery",
+      "depends_on": [
+        "attention",
+        "speed",
+        "severity"
+      ],
+      "artifacts": [],
+      "description": "First forecast Low from original or dropout trajectory. Explicit beyond horizon when no recovery. Hidden dropout version assumes activity."
+    },
+    "duration_prior": {
+      "role": "baseline",
+      "source": "src/forecasting/evaluate_coverage_aware_duration.py",
+      "interface": "SensorPrior",
+      "depends_on": [],
+      "artifacts": [
+        "models/forecasting/coverage_aware_duration.npz"
+      ],
+      "description": "Sensor-wise historical duration pooled across active severity."
+    },
+    "xgboost_onset": {
+      "role": "control",
+      "source": "src/forecasting/severe_probability.py",
+      "interface": "OnsetModel.load().estimate and predict",
+      "depends_on": [
+        "free_flow"
+      ],
+      "artifacts": [
+        "models/forecasting/onset.ubj",
+        "models/forecasting/onset.json",
+        "models/forecasting/onset.npz",
+        "models/forecasting/onset_flow.npz"
+      ],
+      "description": "Raw and sigmoid-calibrated XGBoost. Requires observed non-High."
+    },
+    "global_frequency": {
+      "role": "baseline",
+      "source": "src/forecasting/severe_probability.py",
+      "interface": "OnsetModel.estimate Global",
+      "depends_on": [
+        "xgboost_onset"
+      ],
+      "artifacts": [
+        "models/forecasting/onset.npz"
+      ],
+      "description": "Training event frequency."
+    },
+    "historical_probability": {
+      "role": "baseline",
+      "source": "src/forecasting/severe_probability.py",
+      "interface": "OnsetModel.estimate Historical",
+      "depends_on": [
+        "xgboost_onset"
+      ],
+      "artifacts": [
+        "models/forecasting/onset.npz"
+      ],
+      "description": "Smoothed sensor, observed state and hour frequency."
+    },
+    "hour_prior": {
+      "role": "baseline",
+      "source": "src/forecasting/evaluate_coverage_aware_probability.py",
+      "interface": "HourPrior",
+      "depends_on": [],
+      "artifacts": [
+        "models/forecasting/coverage_aware_probability.npz"
+      ],
+      "description": "Offline sensor/hour state and conditional onset frequencies."
+    },
+    "raw_probability": {
+      "role": "control",
+      "source": "src/forecasting/coverage_aware_probability.py",
+      "interface": "CoverageProbability.estimate raw",
+      "depends_on": [
+        "probability"
+      ],
+      "artifacts": [],
+      "description": "Uncalibrated head outputs and joint risk comparison."
+    },
+    "xgboost_warning": {
+      "role": "control",
+      "source": "src/forecasting/early_warning.py",
+      "interface": "EarlyWarning.load().predict",
+      "depends_on": [
+        "xgboost_onset"
+      ],
+      "artifacts": [
+        "models/forecasting/early_warning.json"
+      ],
+      "description": "Observed eligible origins only. Separate frozen sigmoid control.",
+      "threshold": 0.12
+    },
+    "historical_warning": {
+      "role": "baseline",
+      "source": "src/forecasting/evaluate_coverage_aware_warning.py",
+      "interface": "Historical",
+      "depends_on": [
+        "historical_probability"
+      ],
+      "artifacts": [
+        "models/forecasting/early_warning.json"
+      ],
+      "description": "Task 12 observed-state historical rule.",
+      "threshold": 0.16
+    },
+    "no_warning": {
+      "role": "baseline",
+      "source": "src/forecasting/evaluate_coverage_aware_warning.py",
+      "interface": "No warning",
+      "depends_on": [],
+      "artifacts": [],
+      "description": "Always silent."
+    },
+    "deterministic_attention": {
+      "role": "baseline",
+      "source": "src/forecasting/select_coverage_aware_warning.py",
+      "interface": "forecasts",
+      "depends_on": [
+        "attention",
+        "speed",
+        "severity"
+      ],
+      "artifacts": [],
+      "description": "Original and dropout any-High trajectory references. Binary only."
+    },
+    "policy_controls": {
+      "role": "control",
+      "source": "src/forecasting/evaluate_coverage_aware_warning.py",
+      "interface": "alternatives",
+      "depends_on": [
+        "warning"
+      ],
+      "artifacts": [
+        "outputs/forecasting/coverage_aware_early_warning/strategies.csv"
+      ],
+      "description": "Stored development alternatives only. Raw and calibrated, split and coverage-specific, F1, high precision, confirmation, hysteresis, rising edge and cooldown."
+    },
+    "duration_candidates": {
+      "role": "experiment",
+      "source": "src/forecasting/train_coverage_aware_duration.py",
+      "interface": "regression_loss",
+      "depends_on": [
+        "duration"
+      ],
+      "artifacts": [
+        "outputs/forecasting/coverage_aware_duration/training_history.csv"
+      ],
+      "description": "Smooth L1 and lognormal selection history only. No separate candidate weights saved."
+    }
+  },
+  "configuration_reports": {
+    "coverage_aware_duration": "coverage_aware_duration/training.json",
+    "coverage_aware_early_warning": "coverage_aware_early_warning/configuration.json",
+    "coverage_aware_probability": "coverage_aware_probability/training.json",
+    "duration": "duration/training_report.json",
+    "early_warning": "early_warning/thresholds.json",
+    "gru": "gru/training_report.json",
+    "gru_attention": "gru_attention/training_report.json",
+    "gru_attention_dropout": "gru_attention_dropout/training_report.json",
+    "onset": "probability/training_report.json",
+    "xgboost": "xgboost/training_report.json"
+  },
+  "availability_panels": [
+    "outputs/forecasting/gru_attention/availability.csv",
+    "outputs/forecasting/gru_attention_dropout/availability.csv"
+  ],
+  "speed_features": [
+    "speed_lag_0",
+    "speed_lag_1",
+    "speed_lag_2",
+    "speed_lag_3",
+    "speed_lag_4",
+    "speed_lag_5",
+    "speed_lag_6",
+    "speed_lag_7",
+    "speed_lag_8",
+    "speed_lag_9",
+    "speed_lag_10",
+    "speed_lag_11",
+    "visible_lag_0",
+    "visible_lag_1",
+    "visible_lag_2",
+    "visible_lag_3",
+    "visible_lag_4",
+    "visible_lag_5",
+    "visible_lag_6",
+    "visible_lag_7",
+    "visible_lag_8",
+    "visible_lag_9",
+    "visible_lag_10",
+    "visible_lag_11",
+    "latest_mph",
+    "visible_count",
+    "age_minutes",
+    "mean_3",
+    "min_3",
+    "max_3",
+    "std_3",
+    "mean_6",
+    "min_6",
+    "max_6",
+    "std_6",
+    "mean_12",
+    "min_12",
+    "max_12",
+    "std_12",
+    "change_5m",
+    "change_15m",
+    "sensor_index",
+    "hour_sin",
+    "hour_cos",
+    "weekday_sin",
+    "weekday_cos",
+    "horizon_minutes"
+  ],
+  "control_duration_onset_features": [
+    "speed_lag_0",
+    "speed_lag_1",
+    "speed_lag_2",
+    "speed_lag_3",
+    "speed_lag_4",
+    "speed_lag_5",
+    "speed_lag_6",
+    "speed_lag_7",
+    "speed_lag_8",
+    "speed_lag_9",
+    "speed_lag_10",
+    "speed_lag_11",
+    "visible_lag_0",
+    "visible_lag_1",
+    "visible_lag_2",
+    "visible_lag_3",
+    "visible_lag_4",
+    "visible_lag_5",
+    "visible_lag_6",
+    "visible_lag_7",
+    "visible_lag_8",
+    "visible_lag_9",
+    "visible_lag_10",
+    "visible_lag_11",
+    "latest_mph",
+    "visible_count",
+    "age_minutes",
+    "mean_3",
+    "min_3",
+    "max_3",
+    "std_3",
+    "mean_6",
+    "min_6",
+    "max_6",
+    "std_6",
+    "mean_12",
+    "min_12",
+    "max_12",
+    "std_12",
+    "change_5m",
+    "change_15m",
+    "sensor_index",
+    "hour_sin",
+    "hour_cos",
+    "weekday_sin",
+    "weekday_cos",
+    "origin_severity",
+    "ratio",
+    "ratio_15m_ago",
+    "active_run_steps",
+    "active_count",
+    "high_count"
+  ],
+  "hash_algorithm": "SHA-256",
+  "artifacts": {
+    "models/forecasting/coverage_aware_duration.json": {
+      "kind": "model",
+      "bytes": 2439,
+      "sha256": "8ce8dbe47cce52c5b5bdfae16b818a714bf53d842ed0b3f8dc41556c12f44c7d"
+    },
+    "models/forecasting/coverage_aware_duration.npz": {
+      "kind": "model",
+      "bytes": 7124,
+      "sha256": "996fbb188878d3e1e7031a0e21e3b69fbcdb31e94046f92a379a3bfbbac392d4"
+    },
+    "models/forecasting/coverage_aware_duration.pt": {
+      "kind": "model",
+      "bytes": 133151,
+      "sha256": "6ce1597aeb3d81a5f527db369788275001da247ab31a08134b4787222a680a02"
+    },
+    "models/forecasting/coverage_aware_early_warning.json": {
+      "kind": "model",
+      "bytes": 982,
+      "sha256": "e41fdaf3961116a8123737dd6e3ffcbd819e6b214f8015b889758572d92031e4"
+    },
+    "models/forecasting/coverage_aware_probability.json": {
+      "kind": "model",
+      "bytes": 3119,
+      "sha256": "bb6351626b6653592bc4a90b5edd2bb088142962e12763279c98f547793aca69"
+    },
+    "models/forecasting/coverage_aware_probability.npz": {
+      "kind": "model",
+      "bytes": 85200,
+      "sha256": "d46854bf8925109e0d98d277685b6faf6ce8663b9c46776669f5fc5928e69146"
+    },
+    "models/forecasting/coverage_aware_probability.pt": {
+      "kind": "model",
+      "bytes": 59477,
+      "sha256": "13648fdbca964df91db2eb37dcdb24ac338482efc1f311e7519e1ab289375f89"
+    },
+    "models/forecasting/duration.json": {
+      "kind": "model",
+      "bytes": 1683,
+      "sha256": "d35c1faaa4eae30c9b19724f633bd0e516475584d4318e0751437013444f57c8"
+    },
+    "models/forecasting/duration.ubj": {
+      "kind": "model",
+      "bytes": 2568271,
+      "sha256": "a4d2546d849161b6a2c65728e4c823474cd8f51c95155e72c5c5553b534e999f"
+    },
+    "models/forecasting/duration_means.npz": {
+      "kind": "model",
+      "bytes": 10944,
+      "sha256": "a00223ffc3581c7cf3838f19fdbc167f43d922ce83e84bd24feed0d16eeb030a"
+    },
+    "models/forecasting/early_warning.json": {
+      "kind": "model",
+      "bytes": 444,
+      "sha256": "8f48c26ac9811b8f34b2789cac3d1f10cea2df044356f52ebda82607ebc15146"
+    },
+    "models/forecasting/gru.json": {
+      "kind": "model",
+      "bytes": 1100,
+      "sha256": "9125510ddb946891506e60ac385e8af6ae845c7bff1cf292ae344be37be9c898"
+    },
+    "models/forecasting/gru.pt": {
+      "kind": "model",
+      "bytes": 195365,
+      "sha256": "0157fcd548056b9b0f209b44409c0eba53a5b39e90e6b6151aca85c2175e0698"
+    },
+    "models/forecasting/gru_attention.json": {
+      "kind": "model",
+      "bytes": 1175,
+      "sha256": "26228c5cfafe4a63db973297d6b0cd159d7851ee7d3de4c1506e91736a8d3d34"
+    },
+    "models/forecasting/gru_attention.pt": {
+      "kind": "model",
+      "bytes": 267889,
+      "sha256": "2138b5e169e0093b42919dce61a8112b46ac7ab29c3f86cd5d71b9f75b613f0b"
+    },
+    "models/forecasting/gru_attention_dropout.json": {
+      "kind": "model",
+      "bytes": 1567,
+      "sha256": "d563d8a01a4da8a72d812183a8b1689cc349dc4b3256cae24f76fbf0c1900384"
+    },
+    "models/forecasting/gru_attention_dropout.pt": {
+      "kind": "model",
+      "bytes": 268049,
+      "sha256": "2d60e4624c33beca84e13db1282d8bf5e7a4ef67e324022338a913302a437aa4"
+    },
+    "models/forecasting/historical_average.npz": {
+      "kind": "model",
+      "bytes": 1616439,
+      "sha256": "fda7af7f122365e51b4db4c36bee26ba04c63c2c17940efb65964b8563a1ffe3"
+    },
+    "models/forecasting/onset.json": {
+      "kind": "model",
+      "bytes": 3205,
+      "sha256": "6a14730b6c5c87576581ca6537f7810c0da35e377bd0f812af50979488acd6f7"
+    },
+    "models/forecasting/onset.npz": {
+      "kind": "model",
+      "bytes": 80000,
+      "sha256": "4154818448e49c196d8bed4c8a274b40c2206280b1004d3344d5f90b787022dc"
+    },
+    "models/forecasting/onset.ubj": {
+      "kind": "model",
+      "bytes": 1229188,
+      "sha256": "f9d16388aef3141528266cc37378cc730bd91399f432c1072c1148d56ec209f8"
+    },
+    "models/forecasting/onset_flow.npz": {
+      "kind": "model",
+      "bytes": 7934,
+      "sha256": "e65b35c47fee1391cbbc1a5250ffbf86cce2bf13d2477f26fdec01704b0fedae"
+    },
+    "models/forecasting/xgboost.json": {
+      "kind": "model",
+      "bytes": 13382,
+      "sha256": "bcf2fb3e6122074494f4147d0c62f8ab94b6e2212dde6c024648cd5ef1a7b631"
+    },
+    "models/forecasting/xgboost.ubj": {
+      "kind": "model",
+      "bytes": 1603989,
+      "sha256": "b91ba79986490be0ce5775de651f1f1b3d9c98c6cf54ceb0857a3bad5e9d36f6"
+    },
+    "src/forecasting/__init__.py": {
+      "kind": "source",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "src/forecasting/analyze_targets.py": {
+      "kind": "source",
+      "bytes": 4290,
+      "sha256": "5ee107a755ee56e48620ebbf574b8d14d83e07bfd61bc2ba309005411b9b89d3"
+    },
+    "src/forecasting/config.py": {
+      "kind": "source",
+      "bytes": 945,
+      "sha256": "136e4f3766a65559133acab4544fc979c6915f3b5faa34b10ec61b106f172278"
+    },
+    "src/forecasting/congestion_duration.py": {
+      "kind": "source",
+      "bytes": 10968,
+      "sha256": "c7eef984648bed9b8898c8684513f6d0cbc2774538180627072d75dca516f5ce"
+    },
+    "src/forecasting/congestion_severity.py": {
+      "kind": "source",
+      "bytes": 1509,
+      "sha256": "855ea3ba209244a18590923acca4635dd5c8b791e744d927368c728fa4a65fb4"
+    },
+    "src/forecasting/coverage_aware_duration.py": {
+      "kind": "source",
+      "bytes": 5115,
+      "sha256": "751db2675d82785f082a5bf1fe3a5fb8348c8d210f5f23ccb75500abbaf8c258"
+    },
+    "src/forecasting/coverage_aware_early_warning.py": {
+      "kind": "source",
+      "bytes": 5960,
+      "sha256": "d4ab990a18ba555b94176bab8f5a592f37c0aff54c92d5efa059f82af684e98b"
+    },
+    "src/forecasting/coverage_aware_probability.py": {
+      "kind": "source",
+      "bytes": 7687,
+      "sha256": "a622da784a0080681000b174bd6784009ff15193823917d80064b3883d8fd481"
+    },
+    "src/forecasting/data_loader.py": {
+      "kind": "source",
+      "bytes": 1718,
+      "sha256": "0d2dd1b378d3dd7d684468229a52f60832b12bf81d2491dd9dcbdbd874f991e1"
+    },
+    "src/forecasting/early_warning.py": {
+      "kind": "source",
+      "bytes": 3729,
+      "sha256": "388f6567cc059f288394673ea584b91743fe92b30f9af0c9bb82371784d71f95"
+    },
+    "src/forecasting/evaluate_coverage_aware_duration.py": {
+      "kind": "source",
+      "bytes": 9151,
+      "sha256": "1c2673a2cc10e7005c7ce33a2bba8e0cdd180deced82b59121e3397449d0e980"
+    },
+    "src/forecasting/evaluate_coverage_aware_probability.py": {
+      "kind": "source",
+      "bytes": 7470,
+      "sha256": "68723e82199183d5e8bfbfe8dd1c3ee956ffe16ef056a647951daa3179d9bbec"
+    },
+    "src/forecasting/evaluate_coverage_aware_warning.py": {
+      "kind": "source",
+      "bytes": 10327,
+      "sha256": "d11b73921a0071df259e9d30b377936579451327953838e1015c809e02ab0ab7"
+    },
+    "src/forecasting/evaluate_duration.py": {
+      "kind": "source",
+      "bytes": 8147,
+      "sha256": "55e59b95cf5b2f90aa532a7603f63bbcfa5d562b6b9ecf112d233cb6862bf460"
+    },
+    "src/forecasting/evaluate_early_warning.py": {
+      "kind": "source",
+      "bytes": 12345,
+      "sha256": "3fca8dd091323bec53240dcc4c250fb61ee6d856df98c178347a6e1e1f2fa802"
+    },
+    "src/forecasting/evaluate_gru.py": {
+      "kind": "source",
+      "bytes": 4098,
+      "sha256": "bbe89cc64ff894e03cea97d9c47c248df02393af819aedb52ef9e2a780593e46"
+    },
+    "src/forecasting/evaluate_gru_attention.py": {
+      "kind": "source",
+      "bytes": 5551,
+      "sha256": "a5f22b15b57322247008da27e77b036bc2f24a92709a077a2b99b22c57fb282c"
+    },
+    "src/forecasting/evaluate_gru_attention_dropout.py": {
+      "kind": "source",
+      "bytes": 9340,
+      "sha256": "d1cea646e5b6f1304bd51d456f12240135c89279a706dc54bd40996019f9ebff"
+    },
+    "src/forecasting/evaluate_historical_average.py": {
+      "kind": "source",
+      "bytes": 4367,
+      "sha256": "a5accec71934ab0dbca8c869c00cbf09e47f8bfbaab53afb88557c0a3ecf87a9"
+    },
+    "src/forecasting/evaluate_probability.py": {
+      "kind": "source",
+      "bytes": 7683,
+      "sha256": "1f53deec12b38f8de394dda8858801a10f0b8a58dde04cee6a40420d79eab2f5"
+    },
+    "src/forecasting/evaluate_severity.py": {
+      "kind": "source",
+      "bytes": 7676,
+      "sha256": "ee67baeeca16acb0be53f680bcca53502e757e58c9b4748b03571c7d5b9f4bcd"
+    },
+    "src/forecasting/evaluate_xgboost.py": {
+      "kind": "source",
+      "bytes": 4938,
+      "sha256": "80adb59e268045dc2d19b030869f75ec0744b1053e832564ea5c6f0e2ef0ae51"
+    },
+    "src/forecasting/explore_data.py": {
+      "kind": "source",
+      "bytes": 5137,
+      "sha256": "9f4673208c4ecc2aeccd55bc67886b8e497b1e690c08b30cd55b7aad15ece4ae"
+    },
+    "src/forecasting/features.py": {
+      "kind": "source",
+      "bytes": 3821,
+      "sha256": "c80b81becb47b302c862007cdb0a2f1e8448a9e896a711c1947ca8ca62f3ac57"
+    },
+    "src/forecasting/gru_attention_model.py": {
+      "kind": "source",
+      "bytes": 3534,
+      "sha256": "a37a05a768097051a2e6a5c04adb6ae99a5a156412c5e1b475896eff6255e6f7"
+    },
+    "src/forecasting/gru_model.py": {
+      "kind": "source",
+      "bytes": 6224,
+      "sha256": "e08d0894a1772c487ccd15fdc2cf7ca5cc828f5e5805d08658cca9347aa80529"
+    },
+    "src/forecasting/historical_average.py": {
+      "kind": "source",
+      "bytes": 4588,
+      "sha256": "fe207eb9d6f3ac99a2eebe34b791679cb5b9073f313c37d30cda68c68420af1f"
+    },
+    "src/forecasting/masked_attention.py": {
+      "kind": "source",
+      "bytes": 1011,
+      "sha256": "6849fa47c79c00324d48038e60938707e3ac4fa7c5cfda82adca08bc02fe2354"
+    },
+    "src/forecasting/metrics.py": {
+      "kind": "source",
+      "bytes": 1668,
+      "sha256": "fae89326b7388692103c54e05ea00f4568a0e90744fe094ac8c632e601e99bb5"
+    },
+    "src/forecasting/preprocess.py": {
+      "kind": "source",
+      "bytes": 2268,
+      "sha256": "2e664370f8efee19dd51c6ce35cd307a47370b04dd8cc458d9d29b9f0fe8fcc3"
+    },
+    "src/forecasting/scaler.py": {
+      "kind": "source",
+      "bytes": 1667,
+      "sha256": "6711bfe53a78e55bc3adc88610e124a2d3cead9127b41cdf3b393d51218b7f61"
+    },
+    "src/forecasting/select_coverage_aware_warning.py": {
+      "kind": "source",
+      "bytes": 8949,
+      "sha256": "878cd6fe2138e0d0484e18a08fb1e102b9efdd29d65ae2d99ee8d6596231cd16"
+    },
+    "src/forecasting/sequences.py": {
+      "kind": "source",
+      "bytes": 2684,
+      "sha256": "52c98fbf0239bb3ef6c9e553b4a0d6622f1851c2937551ccac43d19d94f9dff7"
+    },
+    "src/forecasting/severe_probability.py": {
+      "kind": "source",
+      "bytes": 9115,
+      "sha256": "0d66b3f46977151342bc9e25f69e86af2df53a030dd09dae4d31b88d5b4b0910"
+    },
+    "src/forecasting/severity_plots.py": {
+      "kind": "source",
+      "bytes": 3616,
+      "sha256": "ace55dd2c4bbda3ece851c1f0c3e79d0d195f33a1bdbd797674477916675e12f"
+    },
+    "src/forecasting/targets.py": {
+      "kind": "source",
+      "bytes": 4730,
+      "sha256": "b93cf51dee4bb235262f13cea5887a85a1295e03efe544c6b7d22094a1e1e62d"
+    },
+    "src/forecasting/train_coverage_aware_duration.py": {
+      "kind": "source",
+      "bytes": 8096,
+      "sha256": "bd54668565133f381beab59e3fd3af862f4ab93a1d188bb651fea4b7431a8759"
+    },
+    "src/forecasting/train_coverage_aware_probability.py": {
+      "kind": "source",
+      "bytes": 5904,
+      "sha256": "a654456cb56e874afeaba08a831434d50d397c3c7a58cdf96ce7c937e49c3656"
+    },
+    "src/forecasting/train_gru.py": {
+      "kind": "source",
+      "bytes": 5997,
+      "sha256": "db7dd76e2919fc6194a6abee4cb0d725fa361d241412e22f96c57fbabc143411"
+    },
+    "src/forecasting/train_gru_attention.py": {
+      "kind": "source",
+      "bytes": 371,
+      "sha256": "482039c86f236d3c15c7a3b207bbb3e9d39a46a386dbb69f43c6ec8e8a3f010e"
+    },
+    "src/forecasting/train_gru_attention_dropout.py": {
+      "kind": "source",
+      "bytes": 5370,
+      "sha256": "7820658451f9e1d18155dd51ab4dbfb36620745b1b391e79e97d41986f8cbcfd"
+    },
+    "src/forecasting/verify_freeze.py": {
+      "kind": "source",
+      "bytes": 16904,
+      "sha256": "30a76cf7b2e9a9b9f96a2e3904ec071985857a9382ff3706c71c262e06edc36f"
+    },
+    "src/forecasting/xgboost_model.py": {
+      "kind": "source",
+      "bytes": 6035,
+      "sha256": "d493dbe61413ff9c247d5115069ae5bb91605b1c69f7ec65c9db69ad8268a0cc"
+    },
+    "outputs/forecasting/coverage_aware_duration/assessment.json": {
+      "kind": "evidence",
+      "bytes": 396,
+      "sha256": "ffcc65def5658e0163972d9b8c5a79e4ed71e7518f45d830e6e355783bded39f"
+    },
+    "outputs/forecasting/coverage_aware_duration/coverage.csv": {
+      "kind": "evidence",
+      "bytes": 21101,
+      "sha256": "5c165261d69083e7e9c8e26b9ee564431e1a5b684555badc3fd7278db6000122"
+    },
+    "outputs/forecasting/coverage_aware_duration/coverage_robustness.csv": {
+      "kind": "evidence",
+      "bytes": 3281,
+      "sha256": "2e3831750d2535c9027fa4e2a8ea3f211dc45aba7452fbcf79eef92f8125b84e"
+    },
+    "outputs/forecasting/coverage_aware_duration/current_state.csv": {
+      "kind": "evidence",
+      "bytes": 13682,
+      "sha256": "aa5c9ede0ea080eda871a43bc423c6bc6e249024b8c6a79dfb66f62c485096bd"
+    },
+    "outputs/forecasting/coverage_aware_duration/current_state_robustness.csv": {
+      "kind": "evidence",
+      "bytes": 2536,
+      "sha256": "5a3821c4ddbc1f3ca3a974eac34df547493aa2f1ccb908c6b913acef4d311364"
+    },
+    "outputs/forecasting/coverage_aware_duration/duration.csv": {
+      "kind": "evidence",
+      "bytes": 170724,
+      "sha256": "5b59241a79d75842437474500208f49faa9c5678e178d4d49302780a0866ffc5"
+    },
+    "outputs/forecasting/coverage_aware_duration/duration_robustness.csv": {
+      "kind": "evidence",
+      "bytes": 32284,
+      "sha256": "c27f57da9d760f1f6e47f3255b9b45cad05298f018ee1a69c4d1b6a3d42ade4c"
+    },
+    "outputs/forecasting/coverage_aware_duration/error_distribution.png": {
+      "kind": "evidence",
+      "bytes": 121508,
+      "sha256": "7d1e7902bb7562213d69cb4c1b74902c9d2ea5d05e1c4057bc6c0f7de71330aa"
+    },
+    "outputs/forecasting/coverage_aware_duration/recovery.csv": {
+      "kind": "evidence",
+      "bytes": 42202,
+      "sha256": "b8140469d1f955916133431cb2528e55a858aceeac8c5c76f170681e7c34159c"
+    },
+    "outputs/forecasting/coverage_aware_duration/recovery_robustness.csv": {
+      "kind": "evidence",
+      "bytes": 9186,
+      "sha256": "4d8109b7b107ae6a9842d1358ef8837ab8fca11b15e9eb5ad3ec0d073ec82fb6"
+    },
+    "outputs/forecasting/coverage_aware_duration/robustness.png": {
+      "kind": "evidence",
+      "bytes": 85213,
+      "sha256": "7906d0b97c0014362e42a8d6fca6f38314b2d767d3aea9eeba716659c005fdbb"
+    },
+    "outputs/forecasting/coverage_aware_duration/training.json": {
+      "kind": "evidence",
+      "bytes": 2439,
+      "sha256": "8ce8dbe47cce52c5b5bdfae16b818a714bf53d842ed0b3f8dc41556c12f44c7d"
+    },
+    "outputs/forecasting/coverage_aware_duration/training_history.csv": {
+      "kind": "evidence",
+      "bytes": 2332,
+      "sha256": "448b533904b57b4057d362d6028c8f71427c43655aa6663660e9175040c15c4f"
+    },
+    "outputs/forecasting/coverage_aware_early_warning/assessment.json": {
+      "kind": "evidence",
+      "bytes": 217,
+      "sha256": "20f526d6988fdcc1b8cd4003effd4ca65ab2077ae8ef8c95cd47f96299e1ea05"
+    },
+    "outputs/forecasting/coverage_aware_early_warning/comparison.csv": {
+      "kind": "evidence",
+      "bytes": 34180,
+      "sha256": "2c78cfcf2f56a05f0dab7874ee1a161841a7d3215f2377d474805d0da13e79cf"
+    },
+    "outputs/forecasting/coverage_aware_early_warning/configuration.json": {
+      "kind": "evidence",
+      "bytes": 982,
+      "sha256": "e41fdaf3961116a8123737dd6e3ffcbd819e6b214f8015b889758572d92031e4"
+    },
+    "outputs/forecasting/coverage_aware_early_warning/coverage.csv": {
+      "kind": "evidence",
+      "bytes": 73719,
+      "sha256": "5368d70b5e856885ffed809194aa832116c532d643c7f95ed4cd216091d9de3a"
+    },
+    "outputs/forecasting/coverage_aware_early_warning/episode_details.csv": {
+      "kind": "evidence",
+      "bytes": 3745620,
+      "sha256": "2d5cf7d9a280c0835dfe25d0dc73b43fddcc600af5c3bcbe090ad2c57986d746"
+    },
+    "outputs/forecasting/coverage_aware_early_warning/episodes.csv": {
+      "kind": "evidence",
+      "bytes": 215387,
+      "sha256": "1558f05e211e83ed50042426af880f0f4e0b5b3635d65974913c3cddd14367d6"
+    },
+    "outputs/forecasting/coverage_aware_early_warning/matched_eligible.csv": {
+      "kind": "evidence",
+      "bytes": 57147,
+      "sha256": "04b36e1ab5ab056b26d59f0350abfdb7334241109de14fc369730cdd363bff29"
+    },
+    "outputs/forecasting/coverage_aware_early_warning/paired_lead_changes.csv": {
+      "kind": "evidence",
+      "bytes": 19853,
+      "sha256": "cea24197f8ec62d5fd0e819832b5b53140d87e2e5cf415ad6d255635b5c598f4"
+    },
+    "outputs/forecasting/coverage_aware_early_warning/policy_assessment.csv": {
+      "kind": "evidence",
+      "bytes": 446355,
+      "sha256": "3ba97c767d066e95f4afe4a732360ac9225aee0bfa77fe4e4ce4cd168ee5664c"
+    },
+    "outputs/forecasting/coverage_aware_early_warning/policy_selection.csv": {
+      "kind": "evidence",
+      "bytes": 1834,
+      "sha256": "92b1b3acc45ae0750c2dec9a18caf37e3dbf2a0f4f0e97bc269de61ecc5622b5"
+    },
+    "outputs/forecasting/coverage_aware_early_warning/precision_recall.png": {
+      "kind": "evidence",
+      "bytes": 39347,
+      "sha256": "ab0dbb918398e3ba530ed74c320a2d5bb73e11e2ae5f802e4c2606f990fe1b05"
+    },
+    "outputs/forecasting/coverage_aware_early_warning/robustness.csv": {
+      "kind": "evidence",
+      "bytes": 222640,
+      "sha256": "526cee6a7a03b23f3a11a78090e1637e5410d1200bf4029c684574588e32b561"
+    },
+    "outputs/forecasting/coverage_aware_early_warning/strategies.csv": {
+      "kind": "evidence",
+      "bytes": 3337,
+      "sha256": "27facf39bdf4e51a031aff7f03d84df33931929336c93f9b1773d1fc30c8aea8"
+    },
+    "outputs/forecasting/coverage_aware_early_warning/thresholds.csv": {
+      "kind": "evidence",
+      "bytes": 2673944,
+      "sha256": "829baf3e5f4019a61c3187e11aaa83ef330bb351f7d9ac4738a86122365d50f1"
+    },
+    "outputs/forecasting/coverage_aware_early_warning/timeline.png": {
+      "kind": "evidence",
+      "bytes": 198342,
+      "sha256": "700025ea732623b9ce397bc939e3c06d84e57713c5ee8d76d7c93d013cffec88"
+    },
+    "outputs/forecasting/coverage_aware_early_warning/tradeoff.png": {
+      "kind": "evidence",
+      "bytes": 76172,
+      "sha256": "3eab22af2a32336add26af8f7f3f67c560992afceb0b9e0c74635581763e1f0a"
+    },
+    "outputs/forecasting/coverage_aware_early_warning/windows.csv": {
+      "kind": "evidence",
+      "bytes": 389927,
+      "sha256": "26f8b9d7c8149c3969e90d48179a8eea09a2ef51f437164fa1b5b5e939ce91f1"
+    },
+    "outputs/forecasting/coverage_aware_probability/assessment.json": {
+      "kind": "evidence",
+      "bytes": 406,
+      "sha256": "b46569ed479cb7b84e7e306e55a1de5eb03838857c23cadec0c1ba28819ec7a0"
+    },
+    "outputs/forecasting/coverage_aware_probability/calibration.csv": {
+      "kind": "evidence",
+      "bytes": 531343,
+      "sha256": "6de735f9f8718500414da0cf2ddee075341297775162e50b61af80eac202003f"
+    },
+    "outputs/forecasting/coverage_aware_probability/coverage.csv": {
+      "kind": "evidence",
+      "bytes": 84697,
+      "sha256": "23e4210e8392469909d35e56344b3d9463c1266d7363bc714e0c8996f95f7697"
+    },
+    "outputs/forecasting/coverage_aware_probability/current_state.csv": {
+      "kind": "evidence",
+      "bytes": 33434,
+      "sha256": "a5cad613b9affb49467f8fcf48d1fb7aaf31099db27518ddbf68c468eea812d7"
+    },
+    "outputs/forecasting/coverage_aware_probability/detection_robustness.csv": {
+      "kind": "evidence",
+      "bytes": 2767,
+      "sha256": "60bc9245aca89fbfcc3d53b88a480624d67e0e1e377e717d17972b5954a5c0d4"
+    },
+    "outputs/forecasting/coverage_aware_probability/deterministic.csv": {
+      "kind": "evidence",
+      "bytes": 12487,
+      "sha256": "81f91ac53bea7abf664aafe1b1a7a1358b55a27618d97e259a9030f843b727d1"
+    },
+    "outputs/forecasting/coverage_aware_probability/metrics.csv": {
+      "kind": "evidence",
+      "bytes": 170027,
+      "sha256": "3497024b8cfa0411e8c52c02e07e47467a8b1bc3e92ed8ebbec28724a83507dd"
+    },
+    "outputs/forecasting/coverage_aware_probability/precision_recall.png": {
+      "kind": "evidence",
+      "bytes": 268970,
+      "sha256": "1cccd66bf13933c68a52913c1afbbad895d032d091b733bc56cdec59525068f8"
+    },
+    "outputs/forecasting/coverage_aware_probability/reliability.png": {
+      "kind": "evidence",
+      "bytes": 352976,
+      "sha256": "de61989797819181ef593f49e73055210000044bda887f50edf2664bdad15fff"
+    },
+    "outputs/forecasting/coverage_aware_probability/robustness.csv": {
+      "kind": "evidence",
+      "bytes": 37276,
+      "sha256": "9b4070d3bb6020c4d990485de9591893aedc5373cc05a7046a57b96c5ceceaac"
+    },
+    "outputs/forecasting/coverage_aware_probability/training.json": {
+      "kind": "evidence",
+      "bytes": 3119,
+      "sha256": "bb6351626b6653592bc4a90b5edd2bb088142962e12763279c98f547793aca69"
+    },
+    "outputs/forecasting/coverage_aware_probability/training_history.csv": {
+      "kind": "evidence",
+      "bytes": 1198,
+      "sha256": "e0eab2ef2371b979c3e60b32f6f3bb2136ef1f8ddd94e40729e32544b9a06631"
+    },
+    "outputs/forecasting/duration/actual_vs_predicted.png": {
+      "kind": "evidence",
+      "bytes": 254545,
+      "sha256": "eea9a8601820565c7b0bac7ae1a68253a6805556c69c1effb5a6ae1ae13d3fb4"
+    },
+    "outputs/forecasting/duration/comparison.png": {
+      "kind": "evidence",
+      "bytes": 49391,
+      "sha256": "2fef50545c87c65902712acee4cb7ab14c75740a6bc8a64892984d9a9293eddb"
+    },
+    "outputs/forecasting/duration/coverage.csv": {
+      "kind": "evidence",
+      "bytes": 566,
+      "sha256": "d02689f3e5809a003cfe6f3a8592ba919f7311860f5944949315a03707b6dac8"
+    },
+    "outputs/forecasting/duration/duration_ranges.csv": {
+      "kind": "evidence",
+      "bytes": 2151,
+      "sha256": "e668d4ae153c24a2d3adf38dec18523f493f13ea6ddd435bd37d3650025e1b20"
+    },
+    "outputs/forecasting/duration/errors.png": {
+      "kind": "evidence",
+      "bytes": 68374,
+      "sha256": "8f71be4c3298a1309cdcd1c77f838a338ba9194685da00b1706bbd0b97c63219"
+    },
+    "outputs/forecasting/duration/missing_sensors.csv": {
+      "kind": "evidence",
+      "bytes": 3932,
+      "sha256": "f5f6621c1959393dc724d76877a4bbb84594f15e9839c9e2c0627d6b8a30817d"
+    },
+    "outputs/forecasting/duration/overall_metrics.csv": {
+      "kind": "evidence",
+      "bytes": 831,
+      "sha256": "bb3c9df6f36b24651886d50aff49ad11a5acaad4203328ca316c48bd138ed996"
+    },
+    "outputs/forecasting/duration/recovery_30.csv": {
+      "kind": "evidence",
+      "bytes": 5018,
+      "sha256": "c483681dc59e52460bc68c68c994eb6922368496699d642f9965c0bb42bc98d5"
+    },
+    "outputs/forecasting/duration/severity_metrics.csv": {
+      "kind": "evidence",
+      "bytes": 1415,
+      "sha256": "c4beac5672b103a0d34f080f863282a218c53905aa70947f0b89460e745055f4"
+    },
+    "outputs/forecasting/duration/training_report.json": {
+      "kind": "evidence",
+      "bytes": 1683,
+      "sha256": "d35c1faaa4eae30c9b19724f633bd0e516475584d4318e0751437013444f57c8"
+    },
+    "outputs/forecasting/duration/validation_counts.json": {
+      "kind": "evidence",
+      "bytes": 211,
+      "sha256": "47cabeda24a1770b3fae0d650a092074d1116d887ea22fb2593736023eed0006"
+    },
+    "outputs/forecasting/early_warning/baselines.csv": {
+      "kind": "evidence",
+      "bytes": 952,
+      "sha256": "f864f36429dedbeaf3c14d09635c79a69ddc0536061379b9869aa03650550af6"
+    },
+    "outputs/forecasting/early_warning/coverage.csv": {
+      "kind": "evidence",
+      "bytes": 846,
+      "sha256": "ebde143dba7d2ab81129e8b3f87e9e138ee51963c27e5d6402617e2471a27a0a"
+    },
+    "outputs/forecasting/early_warning/detected_windows.csv": {
+      "kind": "evidence",
+      "bytes": 175681,
+      "sha256": "72fe2b73d4c72ed2ad6cc17a5f7be1f7de15bf920a53460b65a788810ea987d7"
+    },
+    "outputs/forecasting/early_warning/episode_metrics.csv": {
+      "kind": "evidence",
+      "bytes": 398,
+      "sha256": "a96530daa739e8ac4bce30eefaa3ee5d42e394600137311f580b5c4819669a4a"
+    },
+    "outputs/forecasting/early_warning/episodes.csv": {
+      "kind": "evidence",
+      "bytes": 111777,
+      "sha256": "db3ec4894e8d5d17121ecbd49debf715b46692a68f4a2fc0b54672bc34408888"
+    },
+    "outputs/forecasting/early_warning/lead_time.csv": {
+      "kind": "evidence",
+      "bytes": 5335,
+      "sha256": "34d354bf7693ef1aa1c576848c13e45ee71812028075ea076da13abfefecf320"
+    },
+    "outputs/forecasting/early_warning/lead_time.png": {
+      "kind": "evidence",
+      "bytes": 31499,
+      "sha256": "3529fa68084cb13817331c368774ac5531a7e1d08cf04acad3fff5aebb909ef0"
+    },
+    "outputs/forecasting/early_warning/missing_sensors.csv": {
+      "kind": "evidence",
+      "bytes": 2981,
+      "sha256": "585ff3ec921a1c9ccb5801db77391727d0476e6778ebcb201248710b8a6fe96a"
+    },
+    "outputs/forecasting/early_warning/overall.csv": {
+      "kind": "evidence",
+      "bytes": 854,
+      "sha256": "038125b68032a0e2a75f2e61b790fb71e10e83b7aeb483cd07509c13f00e8ce2"
+    },
+    "outputs/forecasting/early_warning/precision_recall.png": {
+      "kind": "evidence",
+      "bytes": 88116,
+      "sha256": "70271a6a76df91c2fd48cc5a8818d3df9475864a97adab0ec444c0063f0e1fe2"
+    },
+    "outputs/forecasting/early_warning/scores.png": {
+      "kind": "evidence",
+      "bytes": 96090,
+      "sha256": "e28b8c418c408e6faddd8c09e01556873df9c5eacb2e4d0c76d8ac69a4489030"
+    },
+    "outputs/forecasting/early_warning/thresholds.csv": {
+      "kind": "evidence",
+      "bytes": 375347,
+      "sha256": "359bbedb43fdb8105afdcb3181e0ba814125ecf6840887c2ea5c31139716f666"
+    },
+    "outputs/forecasting/early_warning/thresholds.json": {
+      "kind": "evidence",
+      "bytes": 444,
+      "sha256": "8f48c26ac9811b8f34b2789cac3d1f10cea2df044356f52ebda82607ebc15146"
+    },
+    "outputs/forecasting/early_warning/timeline.png": {
+      "kind": "evidence",
+      "bytes": 65178,
+      "sha256": "1e2d36f8be61fe0c8736e592b9787334c22d6c4124765de5ee921b9cee350c16"
+    },
+    "outputs/forecasting/early_warning/tradeoff.png": {
+      "kind": "evidence",
+      "bytes": 40297,
+      "sha256": "f64ec777d1e2e4cd074bd3e0c0b118732adb3b3de03b345da6ff61a123623681"
+    },
+    "outputs/forecasting/eda/day_type.csv": {
+      "kind": "evidence",
+      "bytes": 69,
+      "sha256": "fab2ef3bc67487401678687650781236504abe6bdad494ccde6f2ed3219bd1e2"
+    },
+    "outputs/forecasting/eda/distribution.png": {
+      "kind": "evidence",
+      "bytes": 23428,
+      "sha256": "318b8a9e288d2fef8b76d9fdb50b2e08dfb1ad738a9355fd3e4d98157cd80363"
+    },
+    "outputs/forecasting/eda/heatmap.png": {
+      "kind": "evidence",
+      "bytes": 40208,
+      "sha256": "e0658d9bd01ce6804f6f07aac79ce558a6f2d44f1f373d50da3c2ed1b635b0e9"
+    },
+    "outputs/forecasting/eda/hourly.csv": {
+      "kind": "evidence",
+      "bytes": 1430,
+      "sha256": "4de9900536833ecd43c0e4b0f0791d37c16ecb64150fe43a12a6f451723c6b5f"
+    },
+    "outputs/forecasting/eda/hourly.png": {
+      "kind": "evidence",
+      "bytes": 55040,
+      "sha256": "01cdbb67bae58133a94756e6af2ee5d7165f3ce6be96257b8876945f387e837f"
+    },
+    "outputs/forecasting/eda/missing.png": {
+      "kind": "evidence",
+      "bytes": 27466,
+      "sha256": "61c4dad4b2319d0ef4f9bfa7b599a24b8700d001958a683cb31c6714ec527ce8"
+    },
+    "outputs/forecasting/eda/quality.csv": {
+      "kind": "evidence",
+      "bytes": 255,
+      "sha256": "ca553f87c3e718c59f080204b588c77c25956cb9b9e380f39509d0e8b5c6cd78"
+    },
+    "outputs/forecasting/eda/sensors.csv": {
+      "kind": "evidence",
+      "bytes": 6448,
+      "sha256": "46d15e0c07a0b21bcbad18e08bab6cc3b1fc8beef02690a8ee4d643bc5b8e825"
+    },
+    "outputs/forecasting/eda/statistics.csv": {
+      "kind": "evidence",
+      "bytes": 212,
+      "sha256": "f4cdd0b8d7b960ca412e68e3ee9b55b997b187f3f384bfdd7937387d44f6499d"
+    },
+    "outputs/forecasting/eda/traces.png": {
+      "kind": "evidence",
+      "bytes": 125532,
+      "sha256": "20d083f54f783170f73342a035adde4d84e64db4458118d1b0b10d98b38e5e6f"
+    },
+    "outputs/forecasting/eda/week.png": {
+      "kind": "evidence",
+      "bytes": 78342,
+      "sha256": "b11a6a32e60cf7a02166de2ea8d18b37cd606fc9cb2002d36bc55e356b34a9c8"
+    },
+    "outputs/forecasting/gru/horizon_comparison.csv": {
+      "kind": "evidence",
+      "bytes": 2050,
+      "sha256": "43f11debf206797914eb6aa93d70871cc774ae0b8171b5974d76e13ddbef2d49"
+    },
+    "outputs/forecasting/gru/loss.png": {
+      "kind": "evidence",
+      "bytes": 58367,
+      "sha256": "8ad3d5576e4436c2ca2dba70713e7d13e3ced2812d714b7ad7c4ab3f6c2097b3"
+    },
+    "outputs/forecasting/gru/mae.png": {
+      "kind": "evidence",
+      "bytes": 57490,
+      "sha256": "47cc842d315284c1d994ff712912f37c412761a4c7da47dbeb765b14b7eebc9d"
+    },
+    "outputs/forecasting/gru/rmse.png": {
+      "kind": "evidence",
+      "bytes": 57384,
+      "sha256": "5c674f610b72d41d112673d9459c37decc55b824b8dc971134efc4207df48c4b"
+    },
+    "outputs/forecasting/gru/smoke.json": {
+      "kind": "evidence",
+      "bytes": 1098,
+      "sha256": "451f48d53bffe479ae34c442cc2b4a1344a38f896fc69592c7281699cc62277d"
+    },
+    "outputs/forecasting/gru/speed_traces.png": {
+      "kind": "evidence",
+      "bytes": 277176,
+      "sha256": "c5f7e4117e894b16ba71e6431b44116dd705ba2fd86a9e79cee1da22caa9e8fe"
+    },
+    "outputs/forecasting/gru/training_history.csv": {
+      "kind": "evidence",
+      "bytes": 1408,
+      "sha256": "8eab2a9f1990f6fbba6d84fa6becd46d11aeb286b437bf5dc737f2bc3902df24"
+    },
+    "outputs/forecasting/gru/training_report.json": {
+      "kind": "evidence",
+      "bytes": 1100,
+      "sha256": "9125510ddb946891506e60ac385e8af6ae845c7bff1cf292ae344be37be9c898"
+    },
+    "outputs/forecasting/gru/validation_metrics.csv": {
+      "kind": "evidence",
+      "bytes": 385,
+      "sha256": "81b279c73b9b951623c5086fd47fa181ec23cd7f1ea52a285e85f2e259876960"
+    },
+    "outputs/forecasting/gru_attention/availability.csv": {
+      "kind": "evidence",
+      "bytes": 3792,
+      "sha256": "656643ef2bd637905ff725ae030ccbbeabca6d543d14d74e2027ffd70310aa28"
+    },
+    "outputs/forecasting/gru_attention/baseline_check/smoke.json": {
+      "kind": "evidence",
+      "bytes": 1100,
+      "sha256": "de6e6024ee363cfab25e348c0cba2c3e391be4e478c37676987e83fdb12dcf91"
+    },
+    "outputs/forecasting/gru_attention/horizon_comparison.csv": {
+      "kind": "evidence",
+      "bytes": 2625,
+      "sha256": "556eeaa1f2d78b4c4c69620bdb2809c6c28ee170dc8cf6881b07e7e9c692e508"
+    },
+    "outputs/forecasting/gru_attention/loss.png": {
+      "kind": "evidence",
+      "bytes": 57665,
+      "sha256": "c29fa3ba08190164d1c03fb0f913d625aa42bc56e4543490619a9958a8240446"
+    },
+    "outputs/forecasting/gru_attention/mae.png": {
+      "kind": "evidence",
+      "bytes": 69188,
+      "sha256": "c4ef9d34519040967971a8ebdcf8101815f9fe456a4bc18f3f203d6bf267a772"
+    },
+    "outputs/forecasting/gru_attention/missing_sensors.csv": {
+      "kind": "evidence",
+      "bytes": 3493,
+      "sha256": "f2740bb41124a1cea90b451104b56bea07559cf2b2fe29f13aca6b67e1ef207d"
+    },
+    "outputs/forecasting/gru_attention/missing_sensors.png": {
+      "kind": "evidence",
+      "bytes": 94681,
+      "sha256": "74abc296f5040b4a10a9f2f72ce489d293535c40c2dbb5d03740a6cc45d7dcaf"
+    },
+    "outputs/forecasting/gru_attention/rmse.png": {
+      "kind": "evidence",
+      "bytes": 71755,
+      "sha256": "6ee941bde5bdefaff0a50d687641579d95ea63f897d350c4d85d41edf294fcf5"
+    },
+    "outputs/forecasting/gru_attention/smoke.json": {
+      "kind": "evidence",
+      "bytes": 1166,
+      "sha256": "5f30277d3c24dd8a2c2745e1a9b6dc2d96834d8d71b88eb65ef1dd91bd43933b"
+    },
+    "outputs/forecasting/gru_attention/speed_traces.png": {
+      "kind": "evidence",
+      "bytes": 277361,
+      "sha256": "2d4bd1e4ce4901d3c3d6ecba5a73db28b829ea5d9d7bdce92d4563c4e56389b5"
+    },
+    "outputs/forecasting/gru_attention/training_history.csv": {
+      "kind": "evidence",
+      "bytes": 1420,
+      "sha256": "ddfd0d84a81f9bf1afbdc64f23bb74b56b7f6035adc105aca2cff8499b0fdbaa"
+    },
+    "outputs/forecasting/gru_attention/training_report.json": {
+      "kind": "evidence",
+      "bytes": 1175,
+      "sha256": "26228c5cfafe4a63db973297d6b0cd159d7851ee7d3de4c1506e91736a8d3d34"
+    },
+    "outputs/forecasting/gru_attention/validation_metrics.csv": {
+      "kind": "evidence",
+      "bytes": 480,
+      "sha256": "3b64b6e7f6d6a864fe28955a16a35dfe26214b14d9fb628cbd57e48c87779101"
+    },
+    "outputs/forecasting/gru_attention_dropout/availability.csv": {
+      "kind": "evidence",
+      "bytes": 10242,
+      "sha256": "2dc57413659a26f5d0c00a9368a16975bfbabc38e9974c300a1025693b1aeb1a"
+    },
+    "outputs/forecasting/gru_attention_dropout/control_results.csv": {
+      "kind": "evidence",
+      "bytes": 72669,
+      "sha256": "aa1fb58c97f947da168a2dde2c3363353d4cb06a965dd6f23013642c405bf655"
+    },
+    "outputs/forecasting/gru_attention_dropout/cpu_smoke.json": {
+      "kind": "evidence",
+      "bytes": 1438,
+      "sha256": "2432fdebcc8fa2790ce0ab70d3e7864ab524563b4146a7fd0625925134b83beb"
+    },
+    "outputs/forecasting/gru_attention_dropout/dropout_results.csv": {
+      "kind": "evidence",
+      "bytes": 72639,
+      "sha256": "3bd39ee4e4b2892251d9dd2f66dc8d428a8f4bffb94db29630165b94fb6fcca8"
+    },
+    "outputs/forecasting/gru_attention_dropout/high_recall.png": {
+      "kind": "evidence",
+      "bytes": 83172,
+      "sha256": "afa63115bcf7434215e8b7ca3dc563feb3a8ad285bcbdc28206e5f1a584cbb11"
+    },
+    "outputs/forecasting/gru_attention_dropout/historical_results.csv": {
+      "kind": "evidence",
+      "bytes": 73057,
+      "sha256": "7e3163ec495fbf51bad992e68ef7a57380b6b039e4b4103acf97079614813bbb"
+    },
+    "outputs/forecasting/gru_attention_dropout/horizon_comparison.png": {
+      "kind": "evidence",
+      "bytes": 115371,
+      "sha256": "7cad28c069b7dd1b82970e1fcbbf3fe15bb6754d89ecf2d376617244433ddca6"
+    },
+    "outputs/forecasting/gru_attention_dropout/horizons.csv": {
+      "kind": "evidence",
+      "bytes": 186760,
+      "sha256": "4c3f0fd10bf9763e4cee20308a0dc9a25aaa1860b1d9980c715e8bd2ab051d1f"
+    },
+    "outputs/forecasting/gru_attention_dropout/loss.png": {
+      "kind": "evidence",
+      "bytes": 77098,
+      "sha256": "3e4bf5d7b7b05ae395674d6d22e8fb046114ce9d10db0bbda49d2bbb39a289b5"
+    },
+    "outputs/forecasting/gru_attention_dropout/mae_mph.png": {
+      "kind": "evidence",
+      "bytes": 77710,
+      "sha256": "dfd2becdeeaa10314219669b98d6dbc4146069d3c0ccb521416d327312f8f8eb"
+    },
+    "outputs/forecasting/gru_attention_dropout/overall.csv": {
+      "kind": "evidence",
+      "bytes": 31450,
+      "sha256": "76b308d0857633e3abae2e4750dfde3540191fdcfd84a1f3cffc99d4a350a60a"
+    },
+    "outputs/forecasting/gru_attention_dropout/paired_differences.csv": {
+      "kind": "evidence",
+      "bytes": 63782,
+      "sha256": "e52f68f8c62f8d3099ccd3fb3d8051ba2e3c8ac0927c9051c1602dc73c53805a"
+    },
+    "outputs/forecasting/gru_attention_dropout/robustness.csv": {
+      "kind": "evidence",
+      "bytes": 53696,
+      "sha256": "d92d3aa07b5a9905df30467c890652ac08cecec22cead54bf7f89605e44d9e06"
+    },
+    "outputs/forecasting/gru_attention_dropout/smoke.json": {
+      "kind": "evidence",
+      "bytes": 1544,
+      "sha256": "a0490d3c3e12b73e3069feb79271a435ee791a3cb55d2b817d3d46d6269c7ff4"
+    },
+    "outputs/forecasting/gru_attention_dropout/task8_comparison.csv": {
+      "kind": "evidence",
+      "bytes": 7339,
+      "sha256": "09a5b1ff2bf2c68b63f6800f8ff8e510f9475e2a5419f481031c39f3a6c5cf6b"
+    },
+    "outputs/forecasting/gru_attention_dropout/training_history.csv": {
+      "kind": "evidence",
+      "bytes": 2654,
+      "sha256": "1a9ac892333642a23f231cc9d51ed08c0aa8890ae7bc1496684609d5ccaa3e3a"
+    },
+    "outputs/forecasting/gru_attention_dropout/training_report.json": {
+      "kind": "evidence",
+      "bytes": 1567,
+      "sha256": "d563d8a01a4da8a72d812183a8b1689cc349dc4b3256cae24f76fbf0c1900384"
+    },
+    "outputs/forecasting/historical_average/fallback_usage.csv": {
+      "kind": "evidence",
+      "bytes": 1557,
+      "sha256": "9a3840299375674e98c209581aba186d08503058b25cd6701fd3ded9c517068b"
+    },
+    "outputs/forecasting/historical_average/horizon_comparison.csv": {
+      "kind": "evidence",
+      "bytes": 1111,
+      "sha256": "e18b2dc4de2434d657c6a08c3ad100df7d475b3a1553e3dd68229f3147f378d7"
+    },
+    "outputs/forecasting/historical_average/mae.png": {
+      "kind": "evidence",
+      "bytes": 48608,
+      "sha256": "41fd68960c7edf75239c8e563c5f2f4f02bb3965b46bd6450b665fca923a7d28"
+    },
+    "outputs/forecasting/historical_average/rmse.png": {
+      "kind": "evidence",
+      "bytes": 50007,
+      "sha256": "4949fae84320bdda9ef80c0f76699f7f495e3812159ea1763a54c503f0ef7009"
+    },
+    "outputs/forecasting/historical_average/speed_traces.png": {
+      "kind": "evidence",
+      "bytes": 387655,
+      "sha256": "77136bb28047c5fbf1a10776c8446a036271913d0edf5f1d43de1f02573ef25b"
+    },
+    "outputs/forecasting/historical_average/validation_metrics.csv": {
+      "kind": "evidence",
+      "bytes": 230,
+      "sha256": "8ae3ead78c1a4be166066376ee9493ed0780c02188d73064ad2bcd3836daab6e"
+    },
+    "outputs/forecasting/probability/attention_events.csv": {
+      "kind": "evidence",
+      "bytes": 561,
+      "sha256": "d99bbd41cc405a2eb6894c096b812384c4749484bdcc31f865259f18169e58f1"
+    },
+    "outputs/forecasting/probability/calibration.csv": {
+      "kind": "evidence",
+      "bytes": 1978,
+      "sha256": "58b257f2b49efe7c8e52abb92a380c173237f7b5f7b9e1ea6d0fc68a06e60ab2"
+    },
+    "outputs/forecasting/probability/class_distribution.csv": {
+      "kind": "evidence",
+      "bytes": 791,
+      "sha256": "b9f7c747ea23ac38529b13c1ed4e9a7daad3af47b4dc26c0aa0dbbaf69849adb"
+    },
+    "outputs/forecasting/probability/coverage.csv": {
+      "kind": "evidence",
+      "bytes": 2143,
+      "sha256": "d688a97ee2a942da42e731bfec2f9cfb3e2f097b53a981ade4a1d9e4f702e9b2"
+    },
+    "outputs/forecasting/probability/distribution.png": {
+      "kind": "evidence",
+      "bytes": 44793,
+      "sha256": "d4564a127ba7704c49df50de630216708ee400f36928d5dc04c250a1879508c7"
+    },
+    "outputs/forecasting/probability/matched_events.csv": {
+      "kind": "evidence",
+      "bytes": 221,
+      "sha256": "35b964c892a8b8d0a309a573b9d54ad7764784a826916217bf493e949999e040"
+    },
+    "outputs/forecasting/probability/metrics.csv": {
+      "kind": "evidence",
+      "bytes": 902,
+      "sha256": "d5ad370de98d11ad6c538a79e47899671b34097f10a40a4444975420aeb8e222"
+    },
+    "outputs/forecasting/probability/missing_sensors.csv": {
+      "kind": "evidence",
+      "bytes": 4290,
+      "sha256": "ad65ccc1782bc6be78bddacf266a3599b8f07a2bbf2f8068593a9ec4f211925c"
+    },
+    "outputs/forecasting/probability/precision_recall.png": {
+      "kind": "evidence",
+      "bytes": 60577,
+      "sha256": "289ad5051a2c0c44ce4c63bd83d3c080e5eb4cde584d10c088d2b78676f6ced2"
+    },
+    "outputs/forecasting/probability/reliability.png": {
+      "kind": "evidence",
+      "bytes": 81084,
+      "sha256": "9a9b998cdd269f606ee6cd9fe723f14f3d3f636719d95d1f9532892f83cba149"
+    },
+    "outputs/forecasting/probability/roc.png": {
+      "kind": "evidence",
+      "bytes": 66733,
+      "sha256": "f1aca30edcbf97323ec7e44020367423e4b0bf014a971ce26856b2cbbe4cebad"
+    },
+    "outputs/forecasting/probability/training_report.json": {
+      "kind": "evidence",
+      "bytes": 3205,
+      "sha256": "6a14730b6c5c87576581ca6537f7810c0da35e377bd0f812af50979488acd6f7"
+    },
+    "outputs/forecasting/severity/confusion_matrices.csv": {
+      "kind": "evidence",
+      "bytes": 9544,
+      "sha256": "60a36e9c464bce9bd460e3705e72ac5550c2d299b57078da9c5172794237da4a"
+    },
+    "outputs/forecasting/severity/confusion_matrices.png": {
+      "kind": "evidence",
+      "bytes": 224561,
+      "sha256": "0504f6cc1c7ecddad4a99d9a5cc24ff32c22e7746c2cd5a1e9fd6b28af8b2a2d"
+    },
+    "outputs/forecasting/severity/high_recall.png": {
+      "kind": "evidence",
+      "bytes": 35598,
+      "sha256": "ed08e56555badfa64937da03dde341c42ab0a81485679b59557ac845c1a128a5"
+    },
+    "outputs/forecasting/severity/horizon_metrics.csv": {
+      "kind": "evidence",
+      "bytes": 4561,
+      "sha256": "fa8faa800479b77e87b65ca9cdc95b09fd6bc4fdec6214f57e199a3437e13051"
+    },
+    "outputs/forecasting/severity/macro_f1.png": {
+      "kind": "evidence",
+      "bytes": 34584,
+      "sha256": "c95a5bf97c4eac339a9da0c1deb37ba11a9c94121357f81f5cd02e0ffc1dcec5"
+    },
+    "outputs/forecasting/severity/missing_sensors.csv": {
+      "kind": "evidence",
+      "bytes": 3674,
+      "sha256": "deddb1366a93d35515d003ce2429bc464d544126b886857ec5fc5d1b1150dddd"
+    },
+    "outputs/forecasting/severity/missing_sensors.png": {
+      "kind": "evidence",
+      "bytes": 136437,
+      "sha256": "28148497fca5e06d433ecec739308b43b78051a6650c614bc9834cbe83330410"
+    },
+    "outputs/forecasting/severity/overall_metrics.csv": {
+      "kind": "evidence",
+      "bytes": 869,
+      "sha256": "d17b997f96135b0829f72d67804582dbee6f191d54a5f41c27cf93bc24b93a23"
+    },
+    "outputs/forecasting/severity/per_class.csv": {
+      "kind": "evidence",
+      "bytes": 17718,
+      "sha256": "6ff130a4ce9d5270040d7e6a1a9d0b6ccbe4b417f83f60a142fcb10b0d6949cd"
+    },
+    "outputs/forecasting/severity/prediction_audit.csv": {
+      "kind": "evidence",
+      "bytes": 539,
+      "sha256": "8459ec1b5537bd4abdbcbd33e3d04da9f4b04a216ae18fe198ba7b5e3f6e934b"
+    },
+    "outputs/forecasting/severity/timelines.png": {
+      "kind": "evidence",
+      "bytes": 110395,
+      "sha256": "e35ea44faa9565e9d7b40b352758e76a3663b604512d7f4edf58f13ff43ad54c"
+    },
+    "outputs/forecasting/targets/duration_minutes.csv": {
+      "kind": "evidence",
+      "bytes": 308,
+      "sha256": "922586537e123364a1bc69a58bbddb0e59a91c0ab229b47988b3228d862f62b2"
+    },
+    "outputs/forecasting/targets/free_flow.csv": {
+      "kind": "evidence",
+      "bytes": 3908,
+      "sha256": "bb57a9c8b7025f9aaaa3dab2ff25700f8d2d2f941bf23fb3e347adde7b151670"
+    },
+    "outputs/forecasting/targets/overview.png": {
+      "kind": "evidence",
+      "bytes": 107158,
+      "sha256": "c66b1e633ba0c692cb98e635ad204093aa7e91950c94192dc8574431bb3c2d8e"
+    },
+    "outputs/forecasting/targets/reference_mph.csv": {
+      "kind": "evidence",
+      "bytes": 391,
+      "sha256": "9d250e79073a03d596dc182f042b250dea8496dbe56cac23ff7a89ce11f7c812"
+    },
+    "outputs/forecasting/targets/summary.csv": {
+      "kind": "evidence",
+      "bytes": 1326,
+      "sha256": "b309d5d19f84d6b8969524ea26b3e7347afb41139f0f3de8c3144064ea7c9810"
+    },
+    "outputs/forecasting/xgboost/feature_importance.csv": {
+      "kind": "evidence",
+      "bytes": 1096,
+      "sha256": "0fd4f07709ec3909c45c173bee038d2264478153f77105d7fa9e6317fb1fac4a"
+    },
+    "outputs/forecasting/xgboost/feature_importance.png": {
+      "kind": "evidence",
+      "bytes": 51530,
+      "sha256": "99e64985b41bed6ac61625c4ec9ff73909e525f8637f5afbe131ecdfa66fa62d"
+    },
+    "outputs/forecasting/xgboost/horizon_comparison.csv": {
+      "kind": "evidence",
+      "bytes": 1594,
+      "sha256": "c7d85b756e74dd7f7cc713d0885e615a731ce30236a53ff00359916276c9d67d"
+    },
+    "outputs/forecasting/xgboost/mae.png": {
+      "kind": "evidence",
+      "bytes": 57532,
+      "sha256": "b03451c3398e3013ddb1e4c13145b2bf3f537bede45eace4ef687102e45ad77e"
+    },
+    "outputs/forecasting/xgboost/rmse.png": {
+      "kind": "evidence",
+      "bytes": 53640,
+      "sha256": "4be3ab5c67d2b409012a4b10958ad1e9e2b5efb45d106c61b297e59d8a3b0f7e"
+    },
+    "outputs/forecasting/xgboost/speed_traces.png": {
+      "kind": "evidence",
+      "bytes": 294115,
+      "sha256": "eeca7e1579245f5a95983f1385781ea89a74e81866df46a07fee46382d6bf4e5"
+    },
+    "outputs/forecasting/xgboost/training_report.json": {
+      "kind": "evidence",
+      "bytes": 916,
+      "sha256": "3f541fe0d653f379b31c55d5bf570c319f84eb01d415a4ce088df35c67ac860a"
+    },
+    "outputs/forecasting/xgboost/validation_metrics.csv": {
+      "kind": "evidence",
+      "bytes": 310,
+      "sha256": "c0121f7c321c1f82060882622f306dff663dba6201f4ea1e24ad4eca82bd6040"
+    },
+    "data/metr_la/processed/free_flow.npz": {
+      "kind": "preprocessing",
+      "bytes": 7934,
+      "sha256": "e65b35c47fee1391cbbc1a5250ffbf86cce2bf13d2477f26fdec01704b0fedae"
+    },
+    "data/metr_la/processed/sequences/scaler.npz": {
+      "kind": "preprocessing",
+      "bytes": 9036,
+      "sha256": "28c79195c62df764692d3e11fa7d129f6837d0ddb6782ca66cb07f8a01d4910b"
+    },
+    "data/metr_la/graph_sensor_locations.csv": {
+      "kind": "preprocessing",
+      "bytes": 6341,
+      "sha256": "eb8ea96e07358b45d0e4ba3b89c2673fa20c54af50150249e627389e749ade6f"
+    },
+    "data/metr_la/processed/train.npz": {
+      "kind": "development_provenance",
+      "bytes": 8984926,
+      "sha256": "f10b3f15f038c075047d475e5468502a69e6c560add0eb27e9fa4529edd90ed2"
+    },
+    "data/metr_la/processed/validation.npz": {
+      "kind": "development_provenance",
+      "bytes": 1238165,
+      "sha256": "13b02ee6a58925e411acc17b448dbd725fe99746413fed5d149cab718effa761"
+    },
+    "requirements-forecasting.txt": {
+      "kind": "environment",
+      "bytes": 263,
+      "sha256": "6b312ef5f78c0d8ebff73ed3a8086a16670b7c21cd717ea85a1d4cab0d63f98b"
+    },
+    "docs/forecasting.md": {
+      "kind": "research_record",
+      "bytes": 143433,
+      "sha256": "3e6a56348f8fdc447a15a2bfbbf1fe4b441d6238092ceb5a0700b9dbe828dab3"
+    }
+  }
+}

@@ -7,3 +7,27 @@ runs/
 .env
 
 outputs/tracked_traffic.mp4
+
+# Forecasting environment
+/.venv/
+
+# Forecasting datasets
+/data/metr_la/*.zip
+/data/metr_la/*.7z
+/data/metr_la/*.tar
+/data/metr_la/*.gz
+/data/metr_la/*.tgz
+/data/metr_la/*.rar
+/data/metr_la/*.hdf5
+/data/metr_la/*.h5
+/data/metr_la/*.npz
+/data/metr_la/processed/
+
+# Trained forecasting models
+/models/forecasting/
+
+# Generated predictions
+/outputs/forecasting/predictions/
+
+# Testing cache
+.pytest_cache/

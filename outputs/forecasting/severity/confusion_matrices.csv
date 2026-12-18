@@ -1,0 +1,199 @@
+model,requested_pct,group,minutes,actual,Low,Medium,High,Invalid
+Majority,0,all,5,Low,572291,0,0,0
+Majority,0,all,5,Medium,34889,0,0,0
+Majority,0,all,5,High,49548,0,0,0
+Majority,0,all,10,Low,572387,0,0,0
+Majority,0,all,10,Medium,34878,0,0,0
+Majority,0,all,10,High,49466,0,0,0
+Majority,0,all,15,Low,572487,0,0,0
+Majority,0,all,15,Medium,34864,0,0,0
+Majority,0,all,15,High,49383,0,0,0
+Majority,0,all,20,Low,572585,0,0,0
+Majority,0,all,20,Medium,34849,0,0,0
+Majority,0,all,20,High,49303,0,0,0
+Majority,0,all,25,Low,572684,0,0,0
+Majority,0,all,25,Medium,34837,0,0,0
+Majority,0,all,25,High,49220,0,0,0
+Majority,0,all,30,Low,572782,0,0,0
+Majority,0,all,30,Medium,34825,0,0,0
+Majority,0,all,30,High,49137,0,0,0
+Majority,0,all,0,Low,3435216,0,0,0
+Majority,0,all,0,Medium,209142,0,0,0
+Majority,0,all,0,High,296057,0,0,0
+Historical Average,0,all,5,Low,544373,23557,4361,0
+Historical Average,0,all,5,Medium,14911,17178,2800,0
+Historical Average,0,all,5,High,8941,17014,23593,0
+Historical Average,0,all,10,Low,544471,23556,4360,0
+Historical Average,0,all,10,Medium,14906,17175,2797,0
+Historical Average,0,all,10,High,8934,16986,23546,0
+Historical Average,0,all,15,Low,544574,23553,4360,0
+Historical Average,0,all,15,Medium,14900,17169,2795,0
+Historical Average,0,all,15,High,8930,16958,23495,0
+Historical Average,0,all,20,Low,544675,23552,4358,0
+Historical Average,0,all,20,Medium,14897,17159,2793,0
+Historical Average,0,all,20,High,8925,16932,23446,0
+Historical Average,0,all,25,Low,544777,23551,4356,0
+Historical Average,0,all,25,Medium,14898,17147,2792,0
+Historical Average,0,all,25,High,8916,16909,23395,0
+Historical Average,0,all,30,Low,544878,23550,4354,0
+Historical Average,0,all,30,Medium,14899,17135,2791,0
+Historical Average,0,all,30,High,8908,16883,23346,0
+Historical Average,0,all,0,Low,3267748,141319,26149,0
+Historical Average,0,all,0,Medium,89411,102963,16768,0
+Historical Average,0,all,0,High,53554,101682,140821,0
+Persistence,0,all,5,Low,561857,9681,753,0
+Persistence,0,all,5,Medium,9423,19111,6355,0
+Persistence,0,all,5,High,952,6093,42503,0
+Persistence,0,all,10,Low,559026,11225,2136,0
+Persistence,0,all,10,Medium,10890,16949,7039,0
+Persistence,0,all,10,High,2344,6699,40423,0
+Persistence,0,all,15,Low,556986,12161,3340,0
+Persistence,0,all,15,Medium,11807,15778,7279,0
+Persistence,0,all,15,High,3525,6905,38953,0
+Persistence,0,all,20,Low,555127,12980,4478,0
+Persistence,0,all,20,Medium,12600,14888,7361,0
+Persistence,0,all,20,High,4639,6969,37695,0
+Persistence,0,all,25,Low,553555,13582,5547,0
+Persistence,0,all,25,Medium,13212,14184,7441,0
+Persistence,0,all,25,High,5631,7087,36502,0
+Persistence,0,all,30,Low,552176,14011,6595,0
+Persistence,0,all,30,Medium,13686,13611,7528,0
+Persistence,0,all,30,High,6586,7232,35319,0
+Persistence,0,all,0,Low,3338727,73640,22849,0
+Persistence,0,all,0,Medium,71618,94521,43003,0
+Persistence,0,all,0,High,23677,40985,231395,0
+XGBoost,0,all,5,Low,564641,7242,408,0
+XGBoost,0,all,5,Medium,10052,20119,4718,0
+XGBoost,0,all,5,High,952,7778,40818,0
+XGBoost,0,all,10,Low,562369,8870,1148,0
+XGBoost,0,all,10,Medium,11408,18717,4753,0
+XGBoost,0,all,10,High,2244,9255,37967,0
+XGBoost,0,all,15,Low,560563,10304,1620,0
+XGBoost,0,all,15,Medium,12292,18238,4334,0
+XGBoost,0,all,15,High,3305,10713,35365,0
+XGBoost,0,all,20,Low,559462,11177,1946,0
+XGBoost,0,all,20,Medium,13282,17556,4011,0
+XGBoost,0,all,20,High,4423,11713,33167,0
+XGBoost,0,all,25,Low,558343,12354,1987,0
+XGBoost,0,all,25,Medium,13884,17171,3782,0
+XGBoost,0,all,25,High,5465,12798,30957,0
+XGBoost,0,all,30,Low,557461,13035,2286,0
+XGBoost,0,all,30,Medium,14504,16602,3719,0
+XGBoost,0,all,30,High,6446,12939,29752,0
+XGBoost,0,all,0,Low,3362839,62982,9395,0
+XGBoost,0,all,0,Medium,75422,108403,25317,0
+XGBoost,0,all,0,High,22835,65196,208026,0
+GRU,0,all,5,Low,566121,5648,522,0
+GRU,0,all,5,Medium,10772,18606,5511,0
+GRU,0,all,5,High,1126,6163,42259,0
+GRU,0,all,10,Low,563941,7027,1419,0
+GRU,0,all,10,Medium,12067,17086,5725,0
+GRU,0,all,10,High,2467,7157,39842,0
+GRU,0,all,15,Low,562659,7764,2064,0
+GRU,0,all,15,Medium,13102,16251,5511,0
+GRU,0,all,15,High,3608,7873,37902,0
+GRU,0,all,20,Low,561572,8398,2615,0
+GRU,0,all,20,Medium,13805,15491,5553,0
+GRU,0,all,20,High,4660,8167,36476,0
+GRU,0,all,25,Low,560820,8828,3036,0
+GRU,0,all,25,Medium,14472,14981,5384,0
+GRU,0,all,25,High,5673,8646,34901,0
+GRU,0,all,30,Low,560063,9300,3419,0
+GRU,0,all,30,Medium,14938,14572,5315,0
+GRU,0,all,30,High,6592,9037,33508,0
+GRU,0,all,0,Low,3375176,46965,13075,0
+GRU,0,all,0,Medium,79156,96987,32999,0
+GRU,0,all,0,High,24126,47043,224888,0
+GRU,0,visible,0,Low,3375176,46965,13075,0
+GRU,0,visible,0,Medium,79156,96987,32999,0
+GRU,0,visible,0,High,24126,47043,224888,0
+GRU + Masked Attention,0,all,5,Low,565494,6193,604,0
+GRU + Masked Attention,0,all,5,Medium,9979,18701,6209,0
+GRU + Masked Attention,0,all,5,High,923,5070,43555,0
+GRU + Masked Attention,0,all,10,Low,563686,7266,1435,0
+GRU + Masked Attention,0,all,10,Medium,11384,17228,6266,0
+GRU + Masked Attention,0,all,10,High,2107,6190,41169,0
+GRU + Masked Attention,0,all,15,Low,562582,7866,2039,0
+GRU + Masked Attention,0,all,15,Medium,12425,16407,6032,0
+GRU + Masked Attention,0,all,15,High,3119,6924,39340,0
+GRU + Masked Attention,0,all,20,Low,561781,8363,2441,0
+GRU + Masked Attention,0,all,20,Medium,13083,15926,5840,0
+GRU + Masked Attention,0,all,20,High,4095,7587,37621,0
+GRU + Masked Attention,0,all,25,Low,561197,8745,2742,0
+GRU + Masked Attention,0,all,25,Medium,13743,15542,5552,0
+GRU + Masked Attention,0,all,25,High,4980,8207,36033,0
+GRU + Masked Attention,0,all,30,Low,560604,9116,3062,0
+GRU + Masked Attention,0,all,30,Medium,14110,15395,5320,0
+GRU + Masked Attention,0,all,30,High,5781,8732,34624,0
+GRU + Masked Attention,0,all,0,Low,3375344,47549,12323,0
+GRU + Masked Attention,0,all,0,Medium,74724,99199,35219,0
+GRU + Masked Attention,0,all,0,High,21005,42710,232342,0
+GRU + Masked Attention,0,visible,0,Low,3375344,47549,12323,0
+GRU + Masked Attention,0,visible,0,Medium,74724,99199,35219,0
+GRU + Masked Attention,0,visible,0,High,21005,42710,232342,0
+GRU,25,all,0,Low,3378356,46390,10470,0
+GRU,25,all,0,Medium,107025,76050,26067,0
+GRU,25,all,0,High,68491,48483,179083,0
+GRU,25,visible,0,Low,2510404,35546,10406,0
+GRU,25,visible,0,Medium,61211,71751,26027,0
+GRU,25,visible,0,High,18641,35990,177814,0
+GRU,25,hidden,0,Low,867952,10844,64,0
+GRU,25,hidden,0,Medium,45814,4299,40,0
+GRU,25,hidden,0,High,49850,12493,1269,0
+GRU + Masked Attention,25,all,0,Low,3379889,44710,10617,0
+GRU + Masked Attention,25,all,0,Medium,95884,84493,28765,0
+GRU + Masked Attention,25,all,0,High,47864,57221,190972,0
+GRU + Masked Attention,25,visible,0,Low,2510510,35805,10041,0
+GRU + Masked Attention,25,visible,0,Medium,57927,72626,28436,0
+GRU + Masked Attention,25,visible,0,High,16660,31771,184014,0
+GRU + Masked Attention,25,hidden,0,Low,869379,8905,576,0
+GRU + Masked Attention,25,hidden,0,Medium,37957,11867,329,0
+GRU + Masked Attention,25,hidden,0,High,31204,25450,6958,0
+GRU,50,all,0,Low,3381651,46604,6961,0
+GRU,50,all,0,Medium,129288,59800,20054,0
+GRU,50,all,0,High,113207,55180,127670,0
+GRU,50,visible,0,Low,1667271,24603,6667,0
+GRU,50,visible,0,Medium,43034,51157,19976,0
+GRU,50,visible,0,High,12062,26149,124994,0
+GRU,50,hidden,0,Low,1714380,22001,294,0
+GRU,50,hidden,0,Medium,86254,8643,78,0
+GRU,50,hidden,0,High,101145,29031,2676,0
+GRU + Masked Attention,50,all,0,Low,3383116,44383,7717,0
+GRU + Masked Attention,50,all,0,Medium,111690,74663,22789,0
+GRU + Masked Attention,50,all,0,High,76964,72614,146479,0
+GRU + Masked Attention,50,visible,0,Low,1667338,24675,6528,0
+GRU + Masked Attention,50,visible,0,Medium,41408,51142,21617,0
+GRU + Masked Attention,50,visible,0,High,10832,23177,129196,0
+GRU + Masked Attention,50,hidden,0,Low,1715778,19708,1189,0
+GRU + Masked Attention,50,hidden,0,Medium,70282,23521,1172,0
+GRU + Masked Attention,50,hidden,0,High,66132,49437,17283,0
+GRU,75,all,0,Low,3379509,51469,4238,0
+GRU,75,all,0,Medium,154020,44929,10193,0
+GRU,75,all,0,High,158836,71612,65609,0
+GRU,75,visible,0,Low,836796,12324,3686,0
+GRU,75,visible,0,Medium,21009,27243,9836,0
+GRU,75,visible,0,High,6620,14325,61977,0
+GRU,75,hidden,0,Low,2542713,39145,552,0
+GRU,75,hidden,0,Medium,133011,17686,357,0
+GRU,75,hidden,0,High,152216,57287,3632,0
+GRU + Masked Attention,75,all,0,Low,3385128,44189,5899,0
+GRU + Masked Attention,75,all,0,Medium,128782,66577,13783,0
+GRU + Masked Attention,75,all,0,High,105362,98033,92662,0
+GRU + Masked Attention,75,visible,0,Low,836794,12068,3944,0
+GRU + Masked Attention,75,visible,0,Medium,20517,26405,11166,0
+GRU + Masked Attention,75,visible,0,High,6003,12209,64710,0
+GRU + Masked Attention,75,hidden,0,Low,2548334,32121,1955,0
+GRU + Masked Attention,75,hidden,0,Medium,108265,40172,2617,0
+GRU + Masked Attention,75,hidden,0,High,99359,85824,27952,0
+GRU,100,all,0,Low,3267748,141319,26149,0
+GRU,100,all,0,Medium,89411,102963,16768,0
+GRU,100,all,0,High,53554,101682,140821,0
+GRU,100,hidden,0,Low,3267748,141319,26149,0
+GRU,100,hidden,0,Medium,89411,102963,16768,0
+GRU,100,hidden,0,High,53554,101682,140821,0
+GRU + Masked Attention,100,all,0,Low,3267748,141319,26149,0
+GRU + Masked Attention,100,all,0,Medium,89411,102963,16768,0
+GRU + Masked Attention,100,all,0,High,53554,101682,140821,0
+GRU + Masked Attention,100,hidden,0,Low,3267748,141319,26149,0
+GRU + Masked Attention,100,hidden,0,Medium,89411,102963,16768,0
+GRU + Masked Attention,100,hidden,0,High,53554,101682,140821,0

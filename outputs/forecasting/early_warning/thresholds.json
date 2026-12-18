@@ -1,0 +1,22 @@
+{
+  "horizon_minutes": 30,
+  "objective": "f2",
+  "grid_step": 0.001,
+  "tie": "higher threshold",
+  "precision_goal": 0.8,
+  "selection_start": "2012-05-27 07:10:00",
+  "selection_end": "2012-05-31 07:05:00",
+  "windows": 1135,
+  "known": 214001,
+  "positive": 6726,
+  "Sigmoid": {
+    "f2": 0.12,
+    "f1": 0.275,
+    "precision": 0.629
+  },
+  "Historical": {
+    "f2": 0.16,
+    "f1": 0.281,
+    "precision": 0.655
+  }
+}

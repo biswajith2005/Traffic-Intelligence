@@ -1,0 +1,43 @@
+model,minutes,source,predictions,scored
+Historical Average,5,weekday_slot,706077,656728
+Historical Average,5,slot,0,0
+Historical Average,5,sensor,0,0
+Historical Average,5,global,0,0
+Persistence,5,last_visible,669401,655970
+Persistence,5,sensor,36676,758
+Persistence,5,global,0,0
+Historical Average,10,weekday_slot,706077,656731
+Historical Average,10,slot,0,0
+Historical Average,10,sensor,0,0
+Historical Average,10,global,0,0
+Persistence,10,last_visible,669401,655230
+Persistence,10,sensor,36676,1501
+Persistence,10,global,0,0
+Historical Average,15,weekday_slot,706077,656734
+Historical Average,15,slot,0,0
+Historical Average,15,sensor,0,0
+Historical Average,15,global,0,0
+Persistence,15,last_visible,669401,654496
+Persistence,15,sensor,36676,2238
+Persistence,15,global,0,0
+Historical Average,20,weekday_slot,706077,656737
+Historical Average,20,slot,0,0
+Historical Average,20,sensor,0,0
+Historical Average,20,global,0,0
+Persistence,20,last_visible,669401,653788
+Persistence,20,sensor,36676,2949
+Persistence,20,global,0,0
+Historical Average,25,weekday_slot,706077,656741
+Historical Average,25,slot,0,0
+Historical Average,25,sensor,0,0
+Historical Average,25,global,0,0
+Persistence,25,last_visible,669401,653100
+Persistence,25,sensor,36676,3641
+Persistence,25,global,0,0
+Historical Average,30,weekday_slot,706077,656744
+Historical Average,30,slot,0,0
+Historical Average,30,sensor,0,0
+Historical Average,30,global,0,0
+Persistence,30,last_visible,669401,652622
+Persistence,30,sensor,36676,4122
+Persistence,30,global,0,0

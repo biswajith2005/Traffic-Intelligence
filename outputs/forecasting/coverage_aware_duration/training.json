@@ -1,0 +1,104 @@
+{
+  "blocks": [
+    {
+      "block": "fit",
+      "start": "2012-03-01 00:00:00",
+      "end": "2012-05-15 07:05:00",
+      "first_origin": "2012-03-01 00:55:00",
+      "last_origin": "2012-05-15 06:35:00",
+      "windows": 21669,
+      "active": 546521,
+      "completed": 516709,
+      "right_censored": 87,
+      "unknown_gap": 29725,
+      "low": 3606605,
+      "unknown_origin": 332357,
+      "scenario_counts": [
+        5473,
+        5427,
+        5480,
+        5289
+      ],
+      "state_rows": 542054,
+      "active_state_rows": 71325,
+      "duration_rows": 516796,
+      "censored_rows": 87
+    },
+    {
+      "block": "selection",
+      "start": "2012-05-15 07:10:00",
+      "end": "2012-05-23 07:05:00",
+      "first_origin": "2012-05-15 08:05:00",
+      "last_origin": "2012-05-23 06:35:00",
+      "windows": 2287,
+      "active": 65026,
+      "completed": 62573,
+      "right_censored": 129,
+      "unknown_gap": 2324,
+      "low": 387107,
+      "unknown_origin": 21276,
+      "state_rows": 168979,
+      "active_state_rows": 24500,
+      "duration_rows": 62702,
+      "censored_rows": 129
+    },
+    {
+      "block": "calibration",
+      "start": "2012-05-23 07:10:00",
+      "end": "2012-05-27 07:05:00",
+      "first_origin": "2012-05-23 08:05:00",
+      "last_origin": "2012-05-27 06:35:00",
+      "windows": 1135,
+      "active": 36645,
+      "completed": 36353,
+      "right_censored": 0,
+      "unknown_gap": 292,
+      "low": 194760,
+      "unknown_origin": 3540,
+      "state_rows": 86889,
+      "active_state_rows": 12714,
+      "duration_rows": 0,
+      "censored_rows": 0
+    }
+  ],
+  "candidates": {
+    "state": {
+      "epoch": 12,
+      "score": 0.1592591404914856,
+      "rows": 542054
+    },
+    "mae": {
+      "epoch": 10,
+      "score": 45.481964111328125,
+      "rows": 516709
+    },
+    "smooth": {
+      "epoch": 9,
+      "score": 45.5810661315918,
+      "rows": 516709
+    },
+    "lognormal": {
+      "epoch": 9,
+      "score": 48.29323959350586,
+      "rows": 516796
+    }
+  },
+  "winner": "mae",
+  "seed": 42,
+  "architecture": [
+    110,
+    96,
+    48
+  ],
+  "lr": 0.002,
+  "optimizer": "Adam",
+  "batch": 4096,
+  "epochs": 12,
+  "state_calibration": [
+    0.9298252611316816,
+    0.052464261337198365
+  ],
+  "device": "cuda",
+  "torch": "2.11.0+cu128",
+  "elapsed_seconds": 42.4903770000019
+}

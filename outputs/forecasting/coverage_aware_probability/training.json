@@ -1,0 +1,140 @@
+{
+  "seed": 42,
+  "device": "cuda",
+  "torch": "2.11.0+cu128",
+  "blocks": [
+    {
+      "block": "fit",
+      "start": "2012-03-01 00:00:00",
+      "end": "2012-05-15 07:05:00",
+      "first_origin": "2012-03-01 00:55:00",
+      "last_origin": "2012-05-15 06:35:00",
+      "windows": 21669,
+      "low": 3606605,
+      "medium": 248000,
+      "severe": 298521,
+      "missing": 332357,
+      "unresolved": 76215,
+      "negative": 3617068,
+      "positive": 161322,
+      "known": 3778390,
+      "prevalence": 0.04269596309539248,
+      "mask_seed": 42,
+      "scenarios": [
+        5473,
+        5427,
+        5480,
+        5289
+      ],
+      "sampled": 1040112,
+      "state_labels": 358270,
+      "state_high": 25840,
+      "onset_labels": 876247,
+      "onset_positive": 37595
+    },
+    {
+      "block": "selection",
+      "start": "2012-05-15 07:10:00",
+      "end": "2012-05-23 07:05:00",
+      "first_origin": "2012-05-15 08:05:00",
+      "last_origin": "2012-05-23 06:35:00",
+      "windows": 2287,
+      "low": 387107,
+      "medium": 29458,
+      "severe": 35568,
+      "missing": 21276,
+      "unresolved": 4586,
+      "negative": 392534,
+      "positive": 19445,
+      "known": 411979,
+      "prevalence": 0.04719900771641273,
+      "mask_seed": 43,
+      "scenarios": [
+        554,
+        582,
+        559,
+        592
+      ],
+      "sampled": 473409,
+      "state_labels": 171932,
+      "state_high": 13063,
+      "onset_labels": 411979,
+      "onset_positive": 19445
+    },
+    {
+      "block": "calibration",
+      "start": "2012-05-23 07:10:00",
+      "end": "2012-05-27 07:05:00",
+      "first_origin": "2012-05-23 08:05:00",
+      "last_origin": "2012-05-27 06:35:00",
+      "windows": 1135,
+      "low": 194760,
+      "medium": 14760,
+      "severe": 21885,
+      "missing": 3540,
+      "unresolved": 2372,
+      "negative": 196873,
+      "positive": 10275,
+      "known": 207148,
+      "prevalence": 0.0496022167725491,
+      "mask_seed": 44,
+      "scenarios": [
+        289,
+        302,
+        250,
+        294
+      ],
+      "sampled": 234945,
+      "state_labels": 85795,
+      "state_high": 8180,
+      "onset_labels": 207148,
+      "onset_positive": 10275
+    }
+  ],
+  "calibration": {
+    "state": [
+      0.9978368066595672,
+      0.08697285503801672
+    ],
+    "observed": [
+      1.006950922376498,
+      0.080349954209958
+    ],
+    "estimated": [
+      0.9983006740771868,
+      0.08534846901047968
+    ]
+  },
+  "calibration_groups": [
+    {
+      "group": "state",
+      "n": 85795,
+      "positive": 8180
+    },
+    {
+      "group": "observed",
+      "n": 130372,
+      "positive": 6236
+    },
+    {
+      "group": "estimated",
+      "n": 76776,
+      "positive": 4039
+    }
+  ],
+  "epochs": {
+    "state": 12,
+    "onset": 12
+  },
+  "inputs": 110,
+  "hidden": [
+    48,
+    16
+  ],
+  "activation": "ReLU",
+  "batch": 4096,
+  "lr": 0.002,
+  "optimizer": "Adam",
+  "loss": "binary cross entropy",
+  "elapsed_seconds": 29.558975799998734
+}

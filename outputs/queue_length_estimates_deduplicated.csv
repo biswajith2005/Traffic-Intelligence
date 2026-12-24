@@ -1,0 +1,11 @@
+camera_id,time_seconds,lane_id,queue_vehicle_count,queue_length_pixels,average_queue_speed_pixels_per_second,queue_status,vehicle_ids
+Road_01,41.0,Lane_1,4,144.84,1.95,Queue,1182;1173;1183;1225
+Road_01,42.0,Lane_1,3,104.4,3.79,Queue,1173;1183;1225
+Road_01,43.0,Lane_1,4,136.74,6.33,Queue,1173;1321;1183;1225
+Road_01,44.0,Lane_1,4,146.01,4.95,Queue,1321;1183;1225;1392
+Road_01,45.0,Lane_1,4,152.8,4.39,Queue,1321;1183;1225;1392
+Road_01,46.0,Lane_1,3,94.15,3.09,Queue,1387;1183;1225
+Road_01,48.0,Lane_1,4,92.28,3.43,Queue,1678;1698;1680;1225
+Road_01,49.0,Lane_1,5,100.12,4.52,Queue,1678;1698;1680;1225;1669
+Road_01,50.0,Lane_1,3,102.63,6.12,Queue,1678;1225;1669
+Road_01,67.0,Lane_1,3,57.04,7.01,Queue,2500;2590;2532

@@ -1,0 +1,33 @@
+import { StrictMode, lazy, Suspense } from 'react'
+import { MotionConfig } from 'framer-motion'
+import { createRoot } from 'react-dom/client'
+import { BrowserRouter, Link, Route, Routes } from 'react-router'
+import { AppShell } from './components/layout/AppShell'
+import { ErrorState, LoadingState } from './components/ui/States'
+import { pages } from './data/navigation'
+import Overview from './pages/Overview'
+import { PlaceholderPage } from './pages/PlaceholderPage'
+import './styles/theme.css'
+
+const Gallery = import.meta.env.DEV ? lazy(() => import('./pages/DesignSystem')) : null
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <MotionConfig reducedMotion="user">
+      <BrowserRouter>
+        <Routes>
+          <Route element={<AppShell />}>
+            {pages.map(page => <Route key={page.path} path={page.path}
+              element={page.path === '/' ? <Overview /> : <PlaceholderPage page={page} />} />)}
+            {import.meta.env.DEV && Gallery && <Route path="/design-system"
+              element={<Suspense fallback={<LoadingState />}><Gallery /></Suspense>} />}
+            <Route path="*" element={<>
+              <ErrorState message="This page does not exist." />
+              <Link className="text-accent underline" to="/">Return to Overview</Link>
+            </>} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </MotionConfig>
+  </StrictMode>,
+)

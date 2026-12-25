@@ -1,0 +1,85 @@
+.shell { --rail: 248px; display: flex; align-items: flex-start; padding: 16px; }
+.compact { --rail: 76px; }
+.skip { position: fixed; top: -100px; z-index: 50; padding: 12px; background: var(--color-panel); }
+.skip:focus { top: 8px; }
+aside, dialog {
+  border: var(--rim);
+  background: #ffffff80;
+  color: inherit;
+  backdrop-filter: blur(28px);
+  border-radius: var(--radius-shell);
+  box-shadow: var(--shadow-glass);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+aside {
+  position: sticky; top: 16px;
+  flex: none; width: var(--rail); height: calc(100dvh - 32px);
+  display: flex; flex-direction: column;
+  transition: width .29s cubic-bezier(.2,.75,.25,1);
+}
+.brand, nav a, .collapse-btn {
+  display: flex; align-items: center; gap: 12px; white-space: nowrap; flex: none;
+}
+.brand { height: 84px; padding-left: 21px; font-size: 17px; font-weight: 800; letter-spacing: -.05em; gap: 10px; overflow:hidden; }
+nav { display: flex; flex-direction: column; flex: 1; }
+nav [role=group] { margin-bottom: 26px; }
+nav .eyebrow { margin: 0 0 8px; padding-left: 27px; height: 20px; overflow: hidden; }
+nav a, .collapse-btn {
+  position: relative; isolation: isolate; color: #505358;
+  margin: 3px 11px; height: 45px; padding: 0 16px;
+  border-radius: 13px; font-weight: 600; font-size: 13.5px;
+}
+nav a span, .collapse-btn span { overflow: hidden; }
+nav a:hover, .collapse-btn:hover { color: var(--color-ink); background: #ffffff94; }
+nav a[aria-current] { color: white; }
+.selection { position: absolute; inset: 0; z-index: -1; background: linear-gradient(115deg,#36393e,#202225); border-radius: 14px; box-shadow: inset 0 1px 1px #ffffff59,0 4px 10px #23283022; }
+.selection::after { content: ""; position: absolute; right: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 4px 0 0 4px; background: #a2b3c4; }
+.dev-link { margin-top: auto; }
+.collapse-btn { margin-top: auto; margin-bottom: 14px; text-align: left; }
+aside:has(.dev-link) .collapse-btn { margin-top: 0; }
+.collapse-btn svg { width: 19px; }
+.compact aside :is(.brand span, a span, .collapse-btn span) { visibility: hidden; }
+.compact aside .eyebrow { font-size: 0; display: grid; place-items: center; padding: 0; }
+.compact aside .eyebrow::before { content: ""; width: 24px; height: 1px; background: var(--color-line); }
+.workspace { width: 100%; min-width: 0; max-width: 1660px; margin-inline: auto; padding: 0 12px 20px var(--gutter); }
+header { display: flex; align-items: center; gap: 12px; height: 70px; margin-bottom: 18px; position:relative; z-index:6; }
+header > button.icon-btn { display: none; }
+header .finder > button, .snapshot { background: var(--glass); border: var(--rim); box-shadow: var(--shadow-glass); border-radius: 12px; height: 40px; }
+.mode { display: flex; align-items:center; margin-left: auto; font-size: 13px; gap: 9px; }
+.snapshot { padding: 0 14px; font-weight: 600; }
+.snapshot:hover { background: white; }
+.heading > span { display:block; color: var(--color-muted); font-size: 12px; }
+.heading h1 { font-weight: 600; letter-spacing: -.048em; }
+dialog { margin: 10px; width: min(300px, 93vw); height: calc(100dvh - 20px); max-height: none; background: #f8f8f4ef; }
+dialog > .row { padding-right: 10px; gap: 0; }
+dialog::backdrop { background: #161a204d; backdrop-filter: blur(4px); }
+dialog.about { margin: auto; padding: 24px; width: min(500px,92vw); height: fit-content; max-height: 90dvh; }
+.about p { margin-top: 14px; }
+body:has(dialog[open]) { overflow: hidden; }
+.unconnected { display: flex; align-items:center; flex-wrap:wrap; gap: 18px; }
+.unconnected a { margin-left:auto; display:flex; align-items:center; gap:6px; font-weight:700; }
+@media (max-width: 1140px) {
+  .shell:not(.compact) { --rail: 228px; }
+  nav a { font-size: 13px; }
+}
+@media (max-width: 1023px) {
+  aside { display: none; }
+  header > button.icon-btn { display: inline-grid; }
+  .shell { padding: 0; }
+  .workspace { padding: 12px 22px; }
+}
+@media (max-width: 760px) {
+  .workspace { padding: 4px 14px 20px; }
+  header { height: 76px; margin-bottom: 10px; gap: 6px; }
+  .heading { flex: 1; }
+  .heading h1 { font-size: 20px; }
+  .heading > span { font-size: 11px; }
+  .mode { flex-direction: column; gap: 0; font-size: 11px; }
+  .mode .status { background: transparent; padding: 0; border: 0; font-size: 11px; }
+  .mode svg { display: none; }
+  .snapshot { padding: 0 12px; max-width: 84px; justify-content:center; line-height:1.3; }
+  header > button.icon-btn { margin-left:-7px; }
+  .unconnected { display:grid; }
+  .unconnected a { margin:0; }
+}

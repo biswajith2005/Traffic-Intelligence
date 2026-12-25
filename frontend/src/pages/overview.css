@@ -1,0 +1,136 @@
+.overview {
+  --gap: clamp(14px,1.35vw,24px);
+  --pad: clamp(20px,1.65vw,32px);
+  --titanium: #466888;
+  --graphite: #282b31;
+}
+.overview-top, .map-actions > span, .summary > div, .model-list button, .inspect {
+  display:flex; align-items:center;
+}
+.overview-top { justify-content:space-between; margin: 10px 0 13px; }
+.overview-top .row { gap: 8px; }
+.overview-top h2 { font-size: 16px; font-weight: 700; }
+.info { color: var(--color-muted); padding: 4px; }
+.technical, .overview footer, .plot { font: 12px var(--font-mono); color: var(--color-muted); }
+.overview .panel, .atlas, .dial-pane { border-radius: 21px; min-width: 0; padding: var(--pad); }
+.summary { display: grid; grid-template-columns: repeat(4,1fr); margin-bottom: var(--gap); }
+.summary > div { gap: 12px; align-items:flex-start; }
+.summary > div + div { border-left: 1px solid var(--color-line); padding-left: var(--pad); }
+.summary svg { color: var(--color-muted); align-self: flex-start; margin-top: 1px; }
+.summary dd { line-height: 1.2; margin-top: 8px; }
+.summary small { letter-spacing:normal; }
+.dashboard { display: grid; grid-template-columns: minmax(0,1.85fr) minmax(318px,1fr); gap: var(--gap); }
+.atlas, .dial-pane { height: clamp(346px,26vw,456px); display:flex; flex-direction:column; }
+.atlas { box-shadow: var(--shadow-glass); background: var(--glass); border: var(--rim); padding: 0; }
+.atlas > .row { padding: 10px var(--pad); }
+.map-actions > span { font-size:12px; gap: 6px; }
+.map-actions i, .visible-dot, .sensor:hover circle:last-child {
+  fill: #365b7e; stroke: white; stroke-width: 1.5; background: #365b7e;
+  width: 10px; height:10px; border-radius:50%;
+}
+.map-actions span:nth-child(2) i, .hidden-dot { stroke: #5d6064; stroke-width:1.8; fill:white; background:white; border:1.5px solid #5d6064; }
+.map-actions .icon-btn { background:#fff9; border-radius:10px; }
+.map-body { position: relative; flex:1; margin: 0 7px 7px; overflow: hidden; border-radius: 15px; background: url('../assets/schematic.svg') center / 100% 100%; }
+.diagram, .diagram svg:first-child { position:absolute; inset:0; width:100%; height:100%; }
+.sensor { cursor: pointer; }
+.sensor:hover circle:last-child { stroke: #24262a; stroke-width:3; }
+.pin { position:absolute; pointer-events:none; translate:-50% -114%; display:grid; place-items:center; width:36px; height:36px; border-radius:50% 50% 50% 5px; rotate:-45deg; transform-origin:center; background:var(--graphite); color:white; border: 2px solid white; box-shadow:0 4px 10px #1114; }
+.pin svg { rotate:45deg; }
+.pin.lower { translate:-50% 14%; rotate:135deg; }
+.pin.lower svg { rotate:-135deg; }
+.inspect { position:absolute; background:#fffffbd9; backdrop-filter:blur(12px); border: var(--rim); gap: 8px; box-shadow:var(--shadow-glass); padding: 5px 10px; border-radius:10px; }
+.atlas .technical { font-size: 11px; margin-top: 3px; }
+.inspect { bottom:14px; left:14px; padding:8px 8px 8px 16px; gap:22px; }
+.inspect small { display:block; font-size:12px; }
+.sensor-list { min-height:0; padding: 0 20px 16px; display:flex; flex-direction: column; gap:8px; }
+.sensor-list > div { overflow:auto; }
+.sensor-list input, .sensor-list button { padding: 10px; border-radius:8px; }
+.sensor-list input, .sensor-list button:hover { background:white; }
+.sensor-list button { display:flex; gap:12px; width:100%; }
+.sensor-list button span:last-child { margin-left:auto; }
+.dial-pane {
+  position: relative; isolation:isolate; overflow:hidden; justify-content:space-between;
+  color:#faf9f6; border:1px solid #ffffff40; background: linear-gradient(145deg,#40444a,#24262b 68%);
+  box-shadow: inset 0 1px 2px #ffffff55,0 10px 25px #323a4822;
+}
+.dial-pane::before { content:""; width:100%; aspect-ratio:1; position:absolute; top:-68%; right:-40%; border-radius:50%; box-shadow:0 0 80px #c7ccd439; background:#ffffff08; z-index:-1; }
+.dial-pane > .row svg { color:#d6dbe3; }
+.dial { position:relative; height: 49%; }
+.dial svg { width:100%; height:100%; }
+.dial line { transition:stroke var(--feedback); }
+.dial > div { display:grid; position:absolute; bottom:0; width:100%; justify-items:center; gap:2px; }
+.dial strong { font-size:clamp(34px,3vw,52px); letter-spacing:-.055em; font-weight:500; line-height:1.15; }
+.dial small { font-size: .6em; color: #ced3da; margin-left: 3px; }
+.dial span, .scenario code { color:#d0d3d8; font:12px var(--font-mono); }
+.scenario { display:grid; gap:10px; font-size:13px; }
+.scenario .segments { background:#13151985; color:white; border:1px solid #ffffff1a; }
+.scenario .segments label { color:#ddd; flex:1; text-align:center; padding-inline:0; }
+.scenario .segments label:has(:checked) { color:var(--graphite); }
+.scenario .segments i { background:#f8f7f3; }
+.scenario .segments label:has(:focus-visible) { outline-color:white; }
+.chart-pane, .comparison { display:flex; flex-direction:column; min-height:clamp(258px,19vw,320px); }
+.chart-pane .segments label { padding:6px 14px; font-size:12px; }
+.plot { position:relative; flex:1; min-height:128px; margin:24px 18px 28px 36px; font-size:11px; }
+.plot svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+[data-model=Dropout] { --stroke: #385e83; }
+[data-model=Control] { --stroke: #27292d; }
+[data-model=Historical] { --stroke: #847869; }
+.plot g { color:var(--stroke); stroke-width:2.4; }
+.plot g[data-model=Historical] { stroke-width:1.8; stroke-dasharray:5 5; }
+.grid-line { position:absolute; width:100%; height:1px; border-top:1px dashed #181b2320; }
+.grid-line span { right:calc(100% + 10px); position:absolute; translate:0 -50%; }
+.plot button { width:min(16%,64px); top:0; height:100%; position:absolute; translate:-50%; }
+.plot button::before { content:""; width:1px; height:100%; position:absolute; top:0; background:transparent; }
+.plot button:hover::before,.plot button[aria-pressed=true]::before { background:#343d4c80; }
+.plot i { position:absolute; left:50%; translate:-50% -50%; background:var(--stroke); border:1.5px solid var(--color-panel); width:9px; height:9px; border-radius:50%; transition:scale .18s; }
+.plot button:hover i,.plot button[aria-pressed=true] i { scale:1.5; }
+.plot button span { position:absolute; left:50%; translate:-50%; top:calc(100% + 10px); }
+.plot button[aria-pressed=true] span { background:var(--graphite); color:white; padding:2px 5px; border-radius:5px; }
+.model-list { margin:10px 0; flex:1; display:grid; }
+.model-list button { font-size:13px; gap:10px; min-height:38px; text-align:left; border-bottom:1px solid var(--color-line); }
+.model-list button:disabled { opacity:1; }
+.model-list button span { display:grid; place-items:center; width:17px; height:17px; border-radius:5px; background:var(--stroke); color:white; }
+.model-list [aria-pressed=false] span { border:1px solid var(--stroke); background:none; }
+.model-list code { margin-left:auto; font-size:15px; }
+.reset-chart { align-self:flex-start; color:var(--titanium); font-size:13px; font-weight:700; }
+.reset-chart:enabled:hover { text-decoration:underline; }
+.overview footer { margin-top:18px; font-size:11px; line-height:1.6; }
+@media(max-width:1300px) {
+  .summary > div { gap:7px; }
+  .summary dt { font-size:12px; }
+  .summary > div + div { padding-left:14px; }
+}
+@media(max-width:1170px) {
+  .summary svg { display:none; }
+  .dashboard { grid-template-columns:minmax(0,1fr) 298px; }
+}
+@media(max-width:820px) {
+  .dashboard { grid-template-columns:minmax(0,1fr); }
+  .atlas, .dial-pane { height:338px; }
+  .summary { grid-template-columns:1fr 1fr; row-gap:18px; }
+  .summary dt { min-height: 38px; }
+  .summary > div:nth-child(3) { border:0; padding:0; }
+  .summary dt { font-size:13px; }
+  .summary dd { margin-top:4px; }
+}
+@media(max-width:560px) {
+  .overview { --pad:16px; }
+  .overview-top h2 { font-size:14px; }
+  .overview-top .row { gap:0; }
+  .technical { font-size:10px; }
+  .summary dt { font-size:11px; letter-spacing:-.025em; min-height:34px; }
+  .summary dd { font-size:22px; }
+  .summary dd small { font-size:11px; }
+  .atlas { height:280px; }
+  .atlas > .row { padding:7px 12px; gap:4px; }
+  .map-actions { gap:6px; }
+  .map-actions > span { font-size:10px; gap:3px; }
+  .map-actions .icon-btn { width:32px; }
+  .dashboard h2 { font-size:16px; }
+  .atlas .technical { font-size:9px; }
+  .inspect { bottom:6px; left:6px; padding:2px 4px 2px 10px; gap:6px; }
+  .inspect code { font-size:12px; }
+  .chart-pane .row { gap:4px; }
+  .chart-pane .segments label { padding:6px 10px; }
+  .plot { margin-left:30px; }
+}

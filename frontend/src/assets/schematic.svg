@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" preserveAspectRatio="none">
+  <defs>
+    <pattern id="blocks" width="80" height="60" patternUnits="userSpaceOnUse">
+      <rect width="80" height="60" fill="#e0e0dc"/>
+      <path d="M0 0H80V60H0Z M14 0V60 M27 0V60 M40 0V60 M55 0V60 M69 0V60 M0 27H80 M0 45H40 M55 13H80" stroke="#f8f7f2" fill="none" stroke-width="2.1"/>
+      <path d="M18 2V24M3 32V42M44 31V58M73 18V25" stroke="#d5d5d1" stroke-width="4"/>
+    </pattern>
+    <pattern id="city" href="#blocks" patternTransform="rotate(-26) scale(.81)"/>
+    <pattern id="east" href="#blocks" patternTransform="rotate(16) scale(.68)"/>
+    <pattern id="park" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="#cfd4cc"/><circle cx="2" cy="2" r=".8" fill="#b7bdb3"/></pattern>
+    <path id="roads" d="M-10 121Q112 121 147 138T319 154L376 161L511 156Q563 166 578 157L650 157L805 196 M175 -5L173 136L204 223Q228 264 193 334L184 411 M290 -10L317 88C330 129 390 184 425 207S461 226 505 280S603 313 634 341L739 405 M611 -5Q683 51 708 59L802 103 M704 -10Q662 142 660 199Q661 227 618 241L582 256 M511 131Q554 143 568 202T630 270L706 408 M632 341Q674 269 736 262L810 249 M250 410Q420 303 520 304Q624 320 705 337T810 370"/>
+  </defs>
+  <rect width="800" height="400" fill="url(#blocks)"/>
+  <path fill="url(#city)" d="M276 415L455 145L710 175L800 270V400Z"/>
+  <path fill="url(#east)" d="M625 148L691 0H800V400H697Z"/>
+  <path fill="url(#park)" d="M0 376V201Q33 169 70 187T128 205Q176 171 224 199T304 186T410 217T471 273Q451 289 362 278T269 311T186 289Q111 278 0 376 M482 0Q479 61 543 80T631 143L675 128L648 83L557 0 M0 22H109V60H0 M559 189Q539 166 522 179T505 229T576 249Z"/>
+  <g fill="none" stroke="#aeb5ad" opacity=".7">
+    <path id="c" d="M-5 222Q60 173 103 218T191 219T257 216T347 212T431 235T471 260"/>
+    <use href="#c" y="7"/><use href="#c" y="14"/><use href="#c" y="21"/><use href="#c" y="28"/>
+  </g>
+  <g fill="none">
+    <path d="M-5 78L170 79L218 118H398Q439 121 423 172L491 238L492 405 M266 0V144L392 249L369 317 M-5 157L163 157 M-5 360L261 293L415 327L466 261L589 208 M369 0L442 73H642L728 17 M700 0L737 139L717 230L743 374 M794 134L622 185L530 353L452 419 M116 402L374 305L520 267L610 383L764 300" stroke="#fffef9" stroke-width="5"/>
+    <path d="M-10 104Q116 116 138 99L208 92Q251 83 315 132L423 139C513 111 493 177 551 168S590 235 599 257S620 391 726 413" stroke="#b4c7ce" stroke-width="5"/>
+    <use href="#roads" stroke="#c5c4be" stroke-width="12"/><use href="#roads" stroke="#fffefa" stroke-width="10"/><use href="#roads" stroke="#dbd8cf" stroke-width="1.4"/>
+  </g>
+</svg>

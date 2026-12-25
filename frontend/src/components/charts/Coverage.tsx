@@ -19,7 +19,7 @@ export function Coverage({ enabled, index, change }: { enabled: number; index: n
           r="5" fill="#e6edff" stroke="#242528" strokeWidth="2" />
       </svg>
       <div aria-live="polite"><strong>{(100 * share).toFixed(1)}<small>%</small></strong>
-        <span>{enabled} of {locations.length} visible</span>
+        <span>{enabled} of {locations.length} enabled</span>
       </div>
     </div>
     <div className="scenario">

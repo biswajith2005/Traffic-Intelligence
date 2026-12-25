@@ -80,7 +80,7 @@ export function AppShell() {
       </div>
       <p>These saved METR-LA results compare two GRU models with masked attention against the Historical Average baseline. Only the dropout model trained with simulated outages.</p>
       <p>Choose a fixed outage preset to hide sensor histories. The percentage on the dial reflects the exact site count. Visible sites may still have missing readings. All models use the same valid validation targets.</p>
-      <p>The map plots sensor coordinates on an illustrative street pattern. It does not show installed cameras or live conditions.</p>
+      <p>The map plots METR-LA traffic sensors on OpenFreeMap. Sites are simulated camera candidates. Camera installations are unverified. Configured availability does not establish that a reading exists.</p>
       <p>The chart shows speed error in mph. Lower is better. Select a forecast horizon to inspect the comparison. When every input is missing both models use Historical Average.</p>
     </dialog>
     <dialog ref={drawer} aria-label="Navigation">

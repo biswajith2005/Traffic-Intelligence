@@ -39,9 +39,9 @@ Brand text and groups live in src/data/navigation.ts. The mark lives in AppShell
 Keep separate provenance for independent data sources. Never imply that camera clips and METR-LA observations are synchronized. All sample controls affect only component state. The forecast horizon is a control setting. The gallery contains no model output, live status or price data.
 ## Overview preview
 
-Overview displays a static validation snapshot. The illustration in src/assets/schematic.svg is an abstract street drawing. Only the sensor coordinates come from the dataset. The plotted points use a scaled latitude and longitude extent. Nearby sensors can overlap. The list exposes all IDs and sorts bookmarked sites first. Bookmarks are local to the mounted preview.
+Overview displays a static validation snapshot. The network uses MapLibre with OpenFreeMap Positron. The sensor directory includes every sensor ID, including overlapping sites. Bookmarks persist in browser storage when available. See [Geographic workspace](NETWORK_MAP.md) for the integration and provider requirements.
 
-The bundled src/data/validation.json is a read-only extract of these existing files. No runtime reads outside the frontend are required.
+The bundled src/data/validation.json is a read-only extract of these existing files. The application needs no filesystem access at runtime. The geographic background requires a network connection.
 
 - data/metr_la/graph_sensor_locations.csv supplies ordered IDs and coordinates.
 - outputs/forecasting/gru_attention_dropout/availability.csv supplies the five sensor visibility columns for seed 42.

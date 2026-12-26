@@ -1,0 +1,7 @@
+method,status,budget,num_cameras,installation_cost,maintenance_cost,total_cost,within_budget,budget_utilization,num_segments_covered,total_segments,coverage_ratio,traffic_weighted_coverage,quality_weighted_coverage,mean_segment_quality,bottleneck_coverage_ratio,redundancy_ratio,runtime_ms,selected_sites,notes
+greedy_cost_benefit,ok,18000.0,5,14350.0,2200.0,16550.0,True,0.9194,12,14,0.8571,0.878,0.7143,0.7007,1.0,0.0714,7.497,CAM_11;CAM_02;CAM_10;CAM_05;CAM_01,Budgeted marginal quality_weighted_coverage per unit cost.
+exhaustive_optimal,ok,18000.0,4,14150.0,2160.0,16310.0,True,0.9061,12,14,0.8571,0.8898,0.8002,0.7679,1.0,0.0,99.956,CAM_01;CAM_03;CAM_08;CAM_12,Exact search across 1243 feasible subsets (of 4096).
+high_traffic,ok,18000.0,3,14300.0,2140.0,16440.0,True,0.9133,8,14,0.5714,0.6244,0.5631,0.5121,1.0,0.2857,0.12,CAM_08;CAM_06;CAM_03,Greedy rank by sum(baseline_traffic_weight * coverage_quality).
+road_network_centrality,ok,18000.0,3,14300.0,2140.0,16440.0,True,0.9133,8,14,0.5714,0.6244,0.5631,0.5121,1.0,0.2857,1.731,CAM_06;CAM_08;CAM_03,Greedy rank by road-graph normalized (betweenness + degree) centrality.
+uniform_spatial,ok,18000.0,5,14000.0,2130.0,16130.0,True,0.8961,11,14,0.7857,0.8088,0.6982,0.6786,1.0,0.0,0.744,CAM_06;CAM_01;CAM_12;CAM_10;CAM_09,Farthest-point Euclidean spread over candidate site coordinates.
+random_baseline,ok,18000.0,5,15050.0,2290.0,17340.0,True,0.9633,10,14,0.7143,0.6946,0.6323,0.6479,0.75,0.1429,0.255,CAM_01;CAM_08;CAM_07;CAM_10;CAM_12,Seeded random permutation packing (seed=42).

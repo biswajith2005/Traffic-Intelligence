@@ -1,0 +1,9 @@
+camera_id,video_filename,fps,total_frames,duration_seconds,width,height,status
+Road_01,4K camera example for Traffic Monitoring Road.mp4,29.97,2652,88.49,1280,720,READABLE
+Road_02,cctv highway.mp4,30.0,394,13.13,240,426,READABLE
+,traffic.mp4,,,,,,INVALID_EMPTY
+Road_03,videoplayback (1).mp4,25.0,1192,47.68,640,360,READABLE
+Road_04,videoplayback (2).mp4,25.0,301,12.04,640,360,READABLE
+Road_05,videoplayback (3).mp4,30.0,310,10.33,360,640,READABLE
+Road_06,videoplayback (4).mp4,30.0,359,11.97,360,640,READABLE
+Road_07,videoplayback.mp4,25.0,2031,81.24,640,360,READABLE

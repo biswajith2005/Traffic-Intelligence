@@ -1,0 +1,22 @@
+Pipeline Validation Report
+Project,Cost-Aware Multimodal AI for Traffic Congestion Prediction
+Camera,Road_01
+Video Duration,88.49 seconds
+Validation Date,2026-12-24
+
+Validation Check,Expected / Observed,Result
+Required Files,13 / 13,PASS
+CSV Structure,11 CSV files readable,PASS
+Camera Registry,"7 readable cameras, 1 invalid video",PASS
+Line Crossing,113 original = 113 aggregated,PASS
+Frame Consistency,2647 frames across all sources,PASS
+Speed Records,28459 valid estimates,PASS
+Queue Records,10 valid observations,PASS
+Final Feature Table,"2 windows, all totals matched",PASS
+
+Limitations
+Speed,Approximate image-plane speed in pixels/second; not calibrated.
+Density,Image occupancy proxy; not vehicles per kilometre.
+Queue,Experimental pixel-based heuristic; no ground-truth validation.
+Congestion,Heuristic classifications; not ground-truth labels.
+Camera IDs,"Project video-source IDs, not verified physical camera identities."

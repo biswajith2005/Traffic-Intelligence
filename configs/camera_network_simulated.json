@@ -1,0 +1,513 @@
+{
+  "name": "Simulated Urban Corridor Camera Network (12 Sites / 14 Segments)",
+  "is_simulated": true,
+  "default_budget": 18000.0,
+  "cost_horizon_years": 1.0,
+  "coverage_threshold": 0.5,
+  "simulation_assumptions": [
+    "SIMULATED NETWORK: Node coordinates, road segment lengths, traffic weights, and bottleneck flags represent a synthetic urban corridor, not real-world GIS or field sensor measurements.",
+    "COST MODEL: Candidate site costs combine a one-time simulated installation cost (hardware, mounting, power/backhaul) and an annual maintenance cost over a configurable cost horizon (default 1.0 year).",
+    "COVERAGE MODEL: Each candidate site covers a predefined subset of road segments with a simulated visibility/quality score in (0, 1]. A segment is considered covered in binary metrics when quality >= coverage_threshold (default 0.5).",
+    "INDEPENDENCE FROM EXISTING SINGLE-VIDEO FILES: The existing videos in data/videos/ are separate recordings and are NOT treated as simultaneous multi-camera feeds; Left/Right ROIs in traffic_features.csv are NOT treated as independent physical cameras.",
+    "TRAFFIC WEIGHTS: Segment baseline_traffic_weight values are normalized prior importance weights (0 to 1) representing relative congestion risk, used as a proxy until calibrated from multi-camera field counts."
+  ],
+  "segments": [
+    {
+      "segment_id": "SEG_01",
+      "name": "Main Arterial EB - West Entry",
+      "length_m": 320.0,
+      "lanes": 3,
+      "road_type": "arterial",
+      "baseline_traffic_weight": 0.72,
+      "is_bottleneck": false,
+      "start_xy": [
+        0.0,
+        200.0
+      ],
+      "end_xy": [
+        320.0,
+        200.0
+      ]
+    },
+    {
+      "segment_id": "SEG_02",
+      "name": "Main Arterial EB - Junction 1 Approach",
+      "length_m": 280.0,
+      "lanes": 3,
+      "road_type": "arterial",
+      "baseline_traffic_weight": 0.92,
+      "is_bottleneck": true,
+      "start_xy": [
+        320.0,
+        200.0
+      ],
+      "end_xy": [
+        600.0,
+        200.0
+      ]
+    },
+    {
+      "segment_id": "SEG_03",
+      "name": "Main Arterial EB - Central Merge",
+      "length_m": 300.0,
+      "lanes": 3,
+      "road_type": "arterial",
+      "baseline_traffic_weight": 0.95,
+      "is_bottleneck": true,
+      "start_xy": [
+        600.0,
+        200.0
+      ],
+      "end_xy": [
+        900.0,
+        200.0
+      ]
+    },
+    {
+      "segment_id": "SEG_04",
+      "name": "Main Arterial EB - East Exit",
+      "length_m": 320.0,
+      "lanes": 3,
+      "road_type": "arterial",
+      "baseline_traffic_weight": 0.68,
+      "is_bottleneck": false,
+      "start_xy": [
+        900.0,
+        200.0
+      ],
+      "end_xy": [
+        1220.0,
+        200.0
+      ]
+    },
+    {
+      "segment_id": "SEG_05",
+      "name": "Main Arterial WB - East Entry",
+      "length_m": 320.0,
+      "lanes": 3,
+      "road_type": "arterial",
+      "baseline_traffic_weight": 0.7,
+      "is_bottleneck": false,
+      "start_xy": [
+        1220.0,
+        230.0
+      ],
+      "end_xy": [
+        900.0,
+        230.0
+      ]
+    },
+    {
+      "segment_id": "SEG_06",
+      "name": "Main Arterial WB - Junction 2 Approach",
+      "length_m": 300.0,
+      "lanes": 3,
+      "road_type": "arterial",
+      "baseline_traffic_weight": 0.88,
+      "is_bottleneck": true,
+      "start_xy": [
+        900.0,
+        230.0
+      ],
+      "end_xy": [
+        600.0,
+        230.0
+      ]
+    },
+    {
+      "segment_id": "SEG_07",
+      "name": "Main Arterial WB - Central Segment",
+      "length_m": 280.0,
+      "lanes": 3,
+      "road_type": "arterial",
+      "baseline_traffic_weight": 0.8,
+      "is_bottleneck": false,
+      "start_xy": [
+        600.0,
+        230.0
+      ],
+      "end_xy": [
+        320.0,
+        230.0
+      ]
+    },
+    {
+      "segment_id": "SEG_08",
+      "name": "Main Arterial WB - West Exit",
+      "length_m": 320.0,
+      "lanes": 3,
+      "road_type": "arterial",
+      "baseline_traffic_weight": 0.62,
+      "is_bottleneck": false,
+      "start_xy": [
+        320.0,
+        230.0
+      ],
+      "end_xy": [
+        0.0,
+        230.0
+      ]
+    },
+    {
+      "segment_id": "SEG_09",
+      "name": "North Cross St - Junction 1 Southbound",
+      "length_m": 260.0,
+      "lanes": 2,
+      "road_type": "connector",
+      "baseline_traffic_weight": 0.76,
+      "is_bottleneck": false,
+      "start_xy": [
+        460.0,
+        460.0
+      ],
+      "end_xy": [
+        460.0,
+        215.0
+      ]
+    },
+    {
+      "segment_id": "SEG_10",
+      "name": "South Cross St - Junction 1 Northbound",
+      "length_m": 260.0,
+      "lanes": 2,
+      "road_type": "connector",
+      "baseline_traffic_weight": 0.65,
+      "is_bottleneck": false,
+      "start_xy": [
+        460.0,
+        0.0
+      ],
+      "end_xy": [
+        460.0,
+        215.0
+      ]
+    },
+    {
+      "segment_id": "SEG_11",
+      "name": "North Cross St - Junction 2 Southbound",
+      "length_m": 260.0,
+      "lanes": 2,
+      "road_type": "connector",
+      "baseline_traffic_weight": 0.84,
+      "is_bottleneck": true,
+      "start_xy": [
+        840.0,
+        460.0
+      ],
+      "end_xy": [
+        840.0,
+        215.0
+      ]
+    },
+    {
+      "segment_id": "SEG_12",
+      "name": "South Cross St - Junction 2 Northbound",
+      "length_m": 260.0,
+      "lanes": 2,
+      "road_type": "connector",
+      "baseline_traffic_weight": 0.6,
+      "is_bottleneck": false,
+      "start_xy": [
+        840.0,
+        0.0
+      ],
+      "end_xy": [
+        840.0,
+        215.0
+      ]
+    },
+    {
+      "segment_id": "SEG_13",
+      "name": "Northern Bypass - West Link",
+      "length_m": 420.0,
+      "lanes": 2,
+      "road_type": "highway_ramp",
+      "baseline_traffic_weight": 0.55,
+      "is_bottleneck": false,
+      "start_xy": [
+        460.0,
+        460.0
+      ],
+      "end_xy": [
+        650.0,
+        460.0
+      ]
+    },
+    {
+      "segment_id": "SEG_14",
+      "name": "Northern Bypass - East Link",
+      "length_m": 420.0,
+      "lanes": 2,
+      "road_type": "highway_ramp",
+      "baseline_traffic_weight": 0.58,
+      "is_bottleneck": false,
+      "start_xy": [
+        650.0,
+        460.0
+      ],
+      "end_xy": [
+        840.0,
+        460.0
+      ]
+    }
+  ],
+  "edges": [
+    [
+      "SEG_01",
+      "SEG_02"
+    ],
+    [
+      "SEG_02",
+      "SEG_03"
+    ],
+    [
+      "SEG_03",
+      "SEG_04"
+    ],
+    [
+      "SEG_05",
+      "SEG_06"
+    ],
+    [
+      "SEG_06",
+      "SEG_07"
+    ],
+    [
+      "SEG_07",
+      "SEG_08"
+    ],
+    [
+      "SEG_09",
+      "SEG_02"
+    ],
+    [
+      "SEG_09",
+      "SEG_07"
+    ],
+    [
+      "SEG_10",
+      "SEG_02"
+    ],
+    [
+      "SEG_10",
+      "SEG_07"
+    ],
+    [
+      "SEG_11",
+      "SEG_03"
+    ],
+    [
+      "SEG_11",
+      "SEG_06"
+    ],
+    [
+      "SEG_12",
+      "SEG_03"
+    ],
+    [
+      "SEG_12",
+      "SEG_06"
+    ],
+    [
+      "SEG_09",
+      "SEG_13"
+    ],
+    [
+      "SEG_13",
+      "SEG_14"
+    ],
+    [
+      "SEG_14",
+      "SEG_11"
+    ]
+  ],
+  "sites": [
+    {
+      "site_id": "CAM_01",
+      "name": "West Entry Pole",
+      "x": 160.0,
+      "y": 215.0,
+      "camera_type": "standard_fixed",
+      "installation_cost": 2200.0,
+      "annual_maintenance_cost": 350.0,
+      "field_of_view_m": 180.0,
+      "covered_segments": {
+        "SEG_01": 0.92,
+        "SEG_08": 0.85
+      },
+      "nominal_reliability": 0.98
+    },
+    {
+      "site_id": "CAM_02",
+      "name": "West-Central Mast",
+      "x": 360.0,
+      "y": 215.0,
+      "camera_type": "mid_dual_lane",
+      "installation_cost": 3100.0,
+      "annual_maintenance_cost": 480.0,
+      "field_of_view_m": 220.0,
+      "covered_segments": {
+        "SEG_01": 0.6,
+        "SEG_02": 0.88,
+        "SEG_07": 0.82
+      },
+      "nominal_reliability": 0.97
+    },
+    {
+      "site_id": "CAM_03",
+      "name": "Junction 1 Gantry (High-Mount)",
+      "x": 460.0,
+      "y": 215.0,
+      "camera_type": "high_mount_4k",
+      "installation_cost": 4800.0,
+      "annual_maintenance_cost": 720.0,
+      "field_of_view_m": 280.0,
+      "covered_segments": {
+        "SEG_02": 0.95,
+        "SEG_07": 0.9,
+        "SEG_09": 0.86,
+        "SEG_10": 0.84
+      },
+      "nominal_reliability": 0.99
+    },
+    {
+      "site_id": "CAM_04",
+      "name": "South Cross 1 Pole",
+      "x": 460.0,
+      "y": 90.0,
+      "camera_type": "standard_fixed",
+      "installation_cost": 1900.0,
+      "annual_maintenance_cost": 300.0,
+      "field_of_view_m": 150.0,
+      "covered_segments": {
+        "SEG_10": 0.94
+      },
+      "nominal_reliability": 0.97
+    },
+    {
+      "site_id": "CAM_05",
+      "name": "North Cross 1 Intersection",
+      "x": 460.0,
+      "y": 380.0,
+      "camera_type": "mid_dual_lane",
+      "installation_cost": 2900.0,
+      "annual_maintenance_cost": 440.0,
+      "field_of_view_m": 210.0,
+      "covered_segments": {
+        "SEG_09": 0.93,
+        "SEG_13": 0.78
+      },
+      "nominal_reliability": 0.98
+    },
+    {
+      "site_id": "CAM_06",
+      "name": "Central Corridor Tower",
+      "x": 630.0,
+      "y": 215.0,
+      "camera_type": "high_mount_4k",
+      "installation_cost": 4600.0,
+      "annual_maintenance_cost": 680.0,
+      "field_of_view_m": 275.0,
+      "covered_segments": {
+        "SEG_02": 0.72,
+        "SEG_03": 0.94,
+        "SEG_06": 0.92,
+        "SEG_07": 0.68
+      },
+      "nominal_reliability": 0.98
+    },
+    {
+      "site_id": "CAM_07",
+      "name": "Bypass Midpoint Pole",
+      "x": 650.0,
+      "y": 460.0,
+      "camera_type": "mid_dual_lane",
+      "installation_cost": 2700.0,
+      "annual_maintenance_cost": 400.0,
+      "field_of_view_m": 240.0,
+      "covered_segments": {
+        "SEG_13": 0.91,
+        "SEG_14": 0.9
+      },
+      "nominal_reliability": 0.96
+    },
+    {
+      "site_id": "CAM_08",
+      "name": "Junction 2 Gantry (High-Mount)",
+      "x": 840.0,
+      "y": 215.0,
+      "camera_type": "high_mount_4k",
+      "installation_cost": 4900.0,
+      "annual_maintenance_cost": 740.0,
+      "field_of_view_m": 280.0,
+      "covered_segments": {
+        "SEG_03": 0.91,
+        "SEG_06": 0.95,
+        "SEG_11": 0.88,
+        "SEG_12": 0.85
+      },
+      "nominal_reliability": 0.99
+    },
+    {
+      "site_id": "CAM_09",
+      "name": "South Cross 2 Pole",
+      "x": 840.0,
+      "y": 90.0,
+      "camera_type": "standard_fixed",
+      "installation_cost": 1950.0,
+      "annual_maintenance_cost": 300.0,
+      "field_of_view_m": 150.0,
+      "covered_segments": {
+        "SEG_12": 0.93
+      },
+      "nominal_reliability": 0.97
+    },
+    {
+      "site_id": "CAM_10",
+      "name": "North Cross 2 Intersection",
+      "x": 840.0,
+      "y": 380.0,
+      "camera_type": "mid_dual_lane",
+      "installation_cost": 3000.0,
+      "annual_maintenance_cost": 450.0,
+      "field_of_view_m": 210.0,
+      "covered_segments": {
+        "SEG_11": 0.94,
+        "SEG_14": 0.76
+      },
+      "nominal_reliability": 0.98
+    },
+    {
+      "site_id": "CAM_11",
+      "name": "East-Central Mast",
+      "x": 960.0,
+      "y": 215.0,
+      "camera_type": "mid_dual_lane",
+      "installation_cost": 3150.0,
+      "annual_maintenance_cost": 480.0,
+      "field_of_view_m": 220.0,
+      "covered_segments": {
+        "SEG_03": 0.65,
+        "SEG_04": 0.86,
+        "SEG_05": 0.84,
+        "SEG_06": 0.58
+      },
+      "nominal_reliability": 0.97
+    },
+    {
+      "site_id": "CAM_12",
+      "name": "East Entry/Exit Pole",
+      "x": 1080.0,
+      "y": 215.0,
+      "camera_type": "standard_fixed",
+      "installation_cost": 2250.0,
+      "annual_maintenance_cost": 350.0,
+      "field_of_view_m": 180.0,
+      "covered_segments": {
+        "SEG_04": 0.93,
+        "SEG_05": 0.91
+      },
+      "nominal_reliability": 0.98
+    }
+  ]
+}

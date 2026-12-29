@@ -1,0 +1,50 @@
+{
+  "network_name": "Simulated Urban Corridor Camera Network (12 Sites / 14 Segments)",
+  "is_simulated": true,
+  "simulation_disclaimer": "Coverage degradation uses the simulated 12-site corridor topology. Feature reconstruction MAE/RMSE are evaluated on a synthetic corridor wave benchmark because no synchronized multi-camera field dataset is present. Congestion classification accuracy/Macro-F1 and Member 2 forecasting dropout training are NOT evaluated here because real multi-camera labels and Member 2's model interface are not yet available in the repository.",
+  "budget": 18000.0,
+  "deployments": {
+    "greedy_cost_benefit": [
+      "CAM_11",
+      "CAM_02",
+      "CAM_10",
+      "CAM_05",
+      "CAM_01"
+    ],
+    "exhaustive_optimal": [
+      "CAM_01",
+      "CAM_03",
+      "CAM_08",
+      "CAM_12"
+    ]
+  },
+  "simulated_timeseries_meta": {
+    "is_simulated": true,
+    "generator": "macroscopic_corridor_wave_simulation",
+    "num_steps": 240,
+    "seed": 42,
+    "note": "Synthetic benchmark calibrated to occupancy % range [0, 100]; NOT real-world multi-camera field data."
+  },
+  "camera_dropout_masker": {
+    "integration_status": "PENDING_MEMBER2_INTERFACE: Utility tested standalone; no Member 2 forecasting model is present in this repository yet.",
+    "verified_batch_shape": [
+      10,
+      20,
+      5
+    ],
+    "masked_with_indicator_shape": [
+      10,
+      20,
+      5,
+      2
+    ],
+    "sample_effective_dropout_rate": 0.293
+  },
+  "artifacts": {
+    "coverage_degradation_csv": "C:\\Users\\venka\\Downloads\\TrafficCongestionProject-GitHub\\outputs\\phase3_coverage_degradation.csv",
+    "recovery_benchmark_csv": "C:\\Users\\venka\\Downloads\\TrafficCongestionProject-GitHub\\outputs\\phase3_recovery_benchmark.csv",
+    "all_cameras_fallback_csv": "C:\\Users\\venka\\Downloads\\TrafficCongestionProject-GitHub\\outputs\\phase3_all_cameras_fallback.csv",
+    "coverage_degradation_png": "C:\\Users\\venka\\Downloads\\TrafficCongestionProject-GitHub\\outputs\\phase3_coverage_degradation.png",
+    "recovery_comparison_png": "C:\\Users\\venka\\Downloads\\TrafficCongestionProject-GitHub\\outputs\\phase3_recovery_comparison.png"
+  }
+}

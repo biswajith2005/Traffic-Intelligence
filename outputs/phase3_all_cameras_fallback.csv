@@ -1,0 +1,3 @@
+fallback_mode,status,is_fallback,confidence,resolved_rate_pct,mae,rmse,notes
+explicit_unavailable,UNAVAILABLE_ALL_CAMERAS_OFFLINE,False,0.0,0.0,,,All deployed cameras unavailable; no observations fabricated.
+historical_average,FALLBACK_HISTORICAL_AVERAGE,True,0.0,100.0,6.6681,8.1345,"Degraded fallback using calibration historical mean per camera (non-live, zero live-sensor confidence)."

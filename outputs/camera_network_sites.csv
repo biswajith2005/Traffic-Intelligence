@@ -1,0 +1,13 @@
+site_id,name,x,y,camera_type,installation_cost,annual_maintenance_cost,total_cost,field_of_view_m,nominal_reliability,num_covered_segments,covered_segments
+CAM_01,West Entry Pole,160.0,215.0,standard_fixed,2200.0,350.0,2550.0,180.0,0.98,2,SEG_01;SEG_08
+CAM_02,West-Central Mast,360.0,215.0,mid_dual_lane,3100.0,480.0,3580.0,220.0,0.97,3,SEG_01;SEG_02;SEG_07
+CAM_03,Junction 1 Gantry (High-Mount),460.0,215.0,high_mount_4k,4800.0,720.0,5520.0,280.0,0.99,4,SEG_02;SEG_07;SEG_09;SEG_10
+CAM_04,South Cross 1 Pole,460.0,90.0,standard_fixed,1900.0,300.0,2200.0,150.0,0.97,1,SEG_10
+CAM_05,North Cross 1 Intersection,460.0,380.0,mid_dual_lane,2900.0,440.0,3340.0,210.0,0.98,2,SEG_09;SEG_13
+CAM_06,Central Corridor Tower,630.0,215.0,high_mount_4k,4600.0,680.0,5280.0,275.0,0.98,4,SEG_02;SEG_03;SEG_06;SEG_07
+CAM_07,Bypass Midpoint Pole,650.0,460.0,mid_dual_lane,2700.0,400.0,3100.0,240.0,0.96,2,SEG_13;SEG_14
+CAM_08,Junction 2 Gantry (High-Mount),840.0,215.0,high_mount_4k,4900.0,740.0,5640.0,280.0,0.99,4,SEG_03;SEG_06;SEG_11;SEG_12
+CAM_09,South Cross 2 Pole,840.0,90.0,standard_fixed,1950.0,300.0,2250.0,150.0,0.97,1,SEG_12
+CAM_10,North Cross 2 Intersection,840.0,380.0,mid_dual_lane,3000.0,450.0,3450.0,210.0,0.98,2,SEG_11;SEG_14
+CAM_11,East-Central Mast,960.0,215.0,mid_dual_lane,3150.0,480.0,3630.0,220.0,0.97,4,SEG_03;SEG_04;SEG_05;SEG_06
+CAM_12,East Entry/Exit Pole,1080.0,215.0,standard_fixed,2250.0,350.0,2600.0,180.0,0.98,2,SEG_04;SEG_05

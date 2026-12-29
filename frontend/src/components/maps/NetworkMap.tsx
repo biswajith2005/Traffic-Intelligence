@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import './network.css'
 import { LayerMenu, MapControls, ZoomControls } from './MapControls'
@@ -9,11 +9,12 @@ import { SensorSearch } from './SensorSearch'
 import { fit, focusSite, readBookmarks } from './mapConfig'
 import { useNetworkView } from './useNetworkView'
 import type { Filters, Layer, Site } from './mapTypes'
+import { hasInput } from './mapTypes'
 
 const bookmarkKey = 'traffic.metr-la.bookmarks'
 const initial: Filters = { enabled:true, hidden:true, savedOnly:false }
 
-export function NetworkMap({ sites }: { sites: Site[] }) {
+export function NetworkMap({ sites, toolbar }: { sites: Site[]; toolbar?: ReactNode }) {
   const host = useRef<HTMLElement>(null)
   const { container, map, status, retry } = useNetworkView(sites)
   const [panel, setPanel] = useState<'search' | 'layers' | 'inspect'>()
@@ -25,7 +26,7 @@ export function NetworkMap({ sites }: { sites: Site[] }) {
   const [filters, change] = useState(initial)
   const [layer, setLayer] = useState<Layer>('availability')
   const current = sites.find(s => s.id === selected)
-  const shown = sites.filter(s => (s.enabled ? filters.enabled : filters.hidden) &&
+  const shown = sites.filter(s => (hasInput(s) ? filters.enabled : filters.hidden) &&
     (!filters.savedOnly || saved.includes(s.id)))
   const offline = status === 'unsupported' || status === 'tiles-unavailable'
 
@@ -81,6 +82,21 @@ export function NetworkMap({ sites }: { sites: Site[] }) {
   }
 
   useEffect(() => {
+    if (!map || !current || panel !== 'inspect') return
+    let narrow = map.getContainer().clientWidth < 540
+    function reposition() {
+      if (!map || !current) return
+      const next = map.getContainer().clientWidth < 540
+      if (next !== narrow) {
+        narrow = next
+        focusSite(map, current)
+      }
+    }
+    map.on('resize', reposition)
+    return () => { map.off('resize', reposition) }
+  }, [map, current, panel])
+
+  useEffect(() => {
     if (!expanded) return
     const root = host.current!
     const siblings: HTMLElement[] = []
@@ -104,11 +120,13 @@ export function NetworkMap({ sites }: { sites: Site[] }) {
       else if (expanded) toggleFullscreen()
     }}>
     <div className="atlas-top">
-      <div><h2>Sensor network</h2><p>METR-LA · {sites.length} traffic sensors</p></div>
+      <div><h2>{sites[0]?.observation ? 'Historical replay' : 'Sensor network'}</h2>
+        <p>METR-LA · {sites.length} traffic sensors</p></div>
       <MapControls expanded={expanded} expand={toggleFullscreen}
         browse={() => { setNearby([]); setPanel('search') }}
         layers={() => { select(undefined); setPanel('layers') }} />
     </div>
+    {toolbar}
     <div className="viewport" data-panel={panel}>
       <div className="map-host" ref={container} />
       {map && <>

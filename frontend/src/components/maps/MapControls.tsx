@@ -41,18 +41,19 @@ interface Options {
 export function LayerMenu({ filters, change, layer, setLayer, sites, close }: Options) {
   const congestion = sites.some(s => s.congestion !== undefined)
   const placement = sites.some(s => s.placement !== undefined)
+  const replay = !!sites[0]?.observation
   return <section className="map-sheet layer-menu">
     <div className="row spread"><h3>Map layers</h3>
       <IconButton label="Close layers" onClick={close} autoFocus><X /></IconButton>
     </div>
     <label>Display
       <select value={layer} onChange={e => setLayer(e.target.value as Layer)}>
-        <option value="availability">Configured availability</option>
+        <option value="availability">{replay ? 'Observation availability' : 'Configured availability'}</option>
         <option disabled={!congestion} value="congestion">Congestion</option>
         <option disabled={!placement} value="placement">Placement</option>
       </select>
     </label>
-    {([['enabled','Enabled inputs'],['hidden','Simulated unavailable'],['savedOnly','Only bookmarks']] as const).map(([key,label]) =>
+    {([['enabled',replay ? 'Observed' : 'Enabled inputs'],['hidden',replay ? 'Unavailable' : 'Simulated unavailable'],['savedOnly','Only bookmarks']] as const).map(([key,label]) =>
       <label key={key}><input type="checkbox" checked={filters[key]}
         onChange={e => change({ ...filters, [key]:e.target.checked })} />{label}</label>)}
     {!congestion && <p>Congestion · No sensor feed connected</p>}

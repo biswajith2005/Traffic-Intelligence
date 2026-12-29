@@ -28,12 +28,13 @@ def test_merged_workspace(tmp_path, monkeypatch):
     assert all(r.status_code == 200 for r in (health, system, catalog, spec))
     assert health.json() == {"status": "ok", "sensors_ready": True, "artifacts_ready": True}
     info = system.json()
-    assert info["mode"] == "metadata_only"
+    assert info["mode"] == "historical_replay"
     assert info["verified_files"] == 71 and not info["issues"]
     assert info["sensor_count"] == 207
-    assert set(spec.json()["paths"]) == {"/api/health", "/api/system", "/api/sensors"}
-    for route in spec.json()["paths"].values():
-        assert set(route) == {"get"}
+    assert {path: set(route) for path, route in spec.json()["paths"].items()} == {
+        "/api/health": {"get"}, "/api/system": {"get"}, "/api/sensors": {"get"},
+        "/api/replay/metadata": {"get"}, "/api/replay/frame": {"post"},
+    }
     with (ROOT / METADATA).open(encoding="utf-8-sig", newline="") as stream:
         expected = [dict(index=int(r["index"]), sensor_id=r["sensor_id"],
                          latitude=float(r["latitude"]), longitude=float(r["longitude"]))

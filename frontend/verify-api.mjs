@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { setTimeout as delay } from 'node:timers/promises'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
+import { verifyReplay } from './verify-replay.mjs'
 
 const backend = 'http://127.0.0.1:8000'
 const proxy = 'http://127.0.0.1:5173'
@@ -21,7 +22,7 @@ try {
   }
   vite = await createServer({ server: { host: '127.0.0.1', port: 5173, strictPort: true } })
   await vite.listen()
-  for (const path of ['/api/health', '/api/system', '/api/sensors']) {
+  for (const path of ['/api/health', '/api/system', '/api/sensors', '/api/replay/metadata']) {
     const [direct, forwarded] = await Promise.all([backend, proxy].map(async base => {
       const response = await fetch(base + path)
       assert.equal(response.status, 200)
@@ -41,7 +42,9 @@ try {
   page.setDefaultTimeout(15000)
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
-  await page.route('https://tiles.openfreemap.org/**', route => route.fulfill({ json: {} }))
+  if (!process.argv.includes('--basemap')) {
+    await page.route('https://tiles.openfreemap.org/**', route => route.fulfill({ json: {} }))
+  }
   await page.goto(proxy + '/system')
   await page.getByRole('cell', { name: 'Ready', exact: true }).waitFor()
   await page.getByRole('cell', { name: '207', exact: true }).waitFor()
@@ -54,6 +57,8 @@ try {
   assert.equal(await page.locator('.sensor-list button').count(), 207)
   assert.equal(await page.getByText(/Using bundled sensor coordinates/).count(), 0)
   console.log('PASS React system information and sensor directory')
+  await verifyReplay(page, proxy)
+  await page.goto(proxy)
   await page.route('**/api/sensors', route => route.fulfill({ json: { dataset: 'METR-LA', count: 0, sensors: [] } }))
   await page.reload()
   await page.getByText(/Using bundled sensor coordinates/).waitFor()

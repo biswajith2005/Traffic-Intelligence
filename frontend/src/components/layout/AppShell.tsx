@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { History, Layers, Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
 import { motion } from 'framer-motion'
-import { matchPath, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { Link, matchPath, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { brand, groups, pages } from '../../data/navigation'
 import { IconButton } from '../ui/Controls'
 import { SearchField, Tooltip } from '../ui/Overlays'
@@ -43,7 +43,7 @@ export function AppShell() {
     try { return localStorage.getItem(preference) === '1' } catch { return false }
   })
   const drawer = useRef<HTMLDialogElement>(null)
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const about = useRef<HTMLDialogElement>(null)
   const navigate = useNavigate()
   const routes = gallery ? [...pages, gallery] : pages
@@ -93,7 +93,9 @@ export function AppShell() {
       <header>
         <IconButton label="Open navigation" onClick={() => drawer.current?.showModal()}><Menu /></IconButton>
         <div className="heading"><span>{group?.name ?? (current ? 'Development' : 'Workspace')}</span><h1>{title}</h1></div>
-        {current?.path === '/' ?
+        {current?.path === '/' && new URLSearchParams(search).get('mode') === 'replay' ?
+          <Link className="mode snapshot" to="/"><History size={17} />Saved metrics</Link> :
+          current?.path === '/' ?
           <button className="mode snapshot" aria-label="About this validation snapshot" onClick={() => about.current?.showModal()}>
             <History size={17} /><span>Validation snapshot</span>
           </button> :

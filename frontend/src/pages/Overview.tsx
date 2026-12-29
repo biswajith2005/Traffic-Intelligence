@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Activity, Crosshair, Gauge, ScanLine, Info } from 'lucide-react'
+import { Activity, Crosshair, Gauge, ScanLine, Info, Play } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router'
+import { HistoricalReplay } from './HistoricalReplay'
 import { locations, presets } from '../data/validation.json'
 import { Panel, MetricCard } from '../components/ui/Display'
 import { Tooltip } from '../components/ui/Overlays'
@@ -10,6 +12,11 @@ import { getSensors } from '../services/metadata'
 import './overview.css'
 
 export default function Overview() {
+  const [params] = useSearchParams()
+  return params.get('mode') === 'replay' ? <HistoricalReplay /> : <ValidationSnapshot />
+}
+
+function ValidationSnapshot() {
   const [index, setIndex] = useState(1)
   const [sites, setSites] = useState<typeof locations | null>()
   useEffect(() => {
@@ -48,7 +55,7 @@ export default function Overview() {
           <button className="info" aria-label="About these metrics"><Info size={16} /></button>
         </Tooltip>
       </div>
-      <span className="technical">METR-LA · 5–30 min</span>
+      <Link className="open-replay" to="/?mode=replay"><Play size={14} />Historical replay</Link>
     </section>
     <Panel className="summary" aria-label="Validation metrics" aria-live="polite">
       {values.map(({ icon: Icon, ...metric }) => <div key={metric.label}>

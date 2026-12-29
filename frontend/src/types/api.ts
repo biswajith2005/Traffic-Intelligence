@@ -10,7 +10,7 @@ export interface Health {
 
 export interface SystemInfo {
   api_version: string
-  mode: 'metadata_only'
+  mode: 'metadata_only' | 'historical_replay'
   dataset: 'METR-LA'
   sensor_count: number
   freeze_commit: string | null
@@ -24,4 +24,26 @@ export interface SensorCatalog {
   dataset: 'METR-LA'
   count: number
   sensors: { index: number; sensor_id: string; latitude: number; longitude: number }[]
+}
+
+export interface ReplayMetadata {
+  dataset: 'METR-LA'
+  split: 'validation'
+  clock: 'dataset'
+  speed_unit: 'mph'
+  window_count: number
+  history_steps: number
+  interval_minutes: number
+  first_origin: string
+  last_origin: string
+  sensor_ids: string[]
+}
+
+export interface ReplayFrame {
+  window_index: number
+  origin: string
+  sensor_ids: string[]
+  timestamps: string[]
+  speeds_mph: (number | null)[][]
+  observation_mask: boolean[][]
 }

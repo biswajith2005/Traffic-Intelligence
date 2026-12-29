@@ -11,7 +11,7 @@ export async function getSystem(parent: AbortSignal) {
     requestJson<Health>('/health', { signal }),
     requestJson<SystemInfo>('/system', { signal }),
   ])
-  if (info.mode !== 'metadata_only' || info.dataset !== 'METR-LA' || !Array.isArray(info.issues) ||
+  if (!['metadata_only', 'historical_replay'].includes(info.mode) || info.dataset !== 'METR-LA' || !Array.isArray(info.issues) ||
       !['ok', 'degraded'].includes(health.status)) {
     throw new Error('Incompatible metadata service')
   }

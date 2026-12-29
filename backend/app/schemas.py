@@ -1,6 +1,7 @@
-from typing import Literal
+from datetime import datetime
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from .config import SENSOR_COUNT
 
@@ -31,7 +32,7 @@ class ArtifactIssue(BaseModel):
 
 class SystemInfo(BaseModel):
     api_version: str
-    mode: Literal["metadata_only"] = "metadata_only"
+    mode: Literal["metadata_only", "historical_replay"] = "metadata_only"
     dataset: Literal["METR-LA"] = "METR-LA"
     sensor_count: int
     freeze_commit: str | None
@@ -44,3 +45,35 @@ class SystemInfo(BaseModel):
         return Health(status="degraded" if self.issues else "ok",
                       sensors_ready=self.sensor_count == SENSOR_COUNT,
                       artifacts_ready=not self.issues)
+
+
+class ReplayMetadata(BaseModel):
+    dataset: Literal["METR-LA"] = "METR-LA"
+    split: Literal["validation"] = "validation"
+    clock: Literal["dataset"] = "dataset"
+    speed_unit: Literal["mph"] = "mph"
+    window_count: int
+    history_steps: int
+    interval_minutes: int
+    first_origin: datetime
+    last_origin: datetime
+    sensor_ids: list[str] = Field(min_length=SENSOR_COUNT, max_length=SENSOR_COUNT)
+
+
+class FrameRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    window_index: int = Field(ge=0, strict=True)
+
+
+Speed = Annotated[float, Field(gt=0, allow_inf_nan=False)]
+SpeedRow = Annotated[list[Speed | None], Field(min_length=SENSOR_COUNT, max_length=SENSOR_COUNT)]
+MaskRow = Annotated[list[bool], Field(min_length=SENSOR_COUNT, max_length=SENSOR_COUNT)]
+
+
+class ReplayFrame(BaseModel):
+    window_index: int
+    origin: datetime
+    sensor_ids: list[str] = Field(min_length=SENSOR_COUNT, max_length=SENSOR_COUNT)
+    timestamps: list[datetime]
+    speeds_mph: list[SpeedRow]
+    observation_mask: list[MaskRow]

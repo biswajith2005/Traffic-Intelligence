@@ -6,8 +6,17 @@ export interface Site {
   lat: number
   lon: number
   enabled: boolean
+  observation?: { timestamp: string; mph: number | null }
   congestion?: Congestion
   placement?: Placement
+}
+export function hasInput(site: Site) {
+  return site.enabled && site.observation?.mph !== null
+}
+
+export function measurement(site: Site) {
+  const mph = site.observation?.mph
+  return mph == null ? 'Unavailable' : mph.toFixed(2) + ' mph'
 }
 export type Coordinates = [longitude: number, latitude: number]
 export type ViewStatus = 'loading' | 'ready' | 'tiles-unavailable' | 'unsupported'

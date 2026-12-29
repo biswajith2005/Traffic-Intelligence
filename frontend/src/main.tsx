@@ -6,6 +6,7 @@ import { AppShell } from './components/layout/AppShell'
 import { ErrorState, LoadingState } from './components/ui/States'
 import { pages } from './data/navigation'
 import Overview from './pages/Overview'
+import { SystemInformation } from './pages/SystemInformation'
 import { PlaceholderPage } from './pages/PlaceholderPage'
 import './styles/theme.css'
 
@@ -18,7 +19,8 @@ createRoot(document.getElementById('root')!).render(
         <Routes>
           <Route element={<AppShell />}>
             {pages.map(page => <Route key={page.path} path={page.path}
-              element={page.path === '/' ? <Overview /> : <PlaceholderPage page={page} />} />)}
+              element={page.path === '/' ? <Overview /> :
+                page.path === '/system' ? <SystemInformation /> : <PlaceholderPage page={page} />} />)}
             {import.meta.env.DEV && Gallery && <Route path="/design-system"
               element={<Suspense fallback={<LoadingState />}><Gallery /></Suspense>} />}
             <Route path="*" element={<>

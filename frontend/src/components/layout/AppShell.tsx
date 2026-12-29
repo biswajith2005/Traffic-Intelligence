@@ -97,6 +97,7 @@ export function AppShell() {
           <button className="mode snapshot" aria-label="About this validation snapshot" onClick={() => about.current?.showModal()}>
             <History size={17} /><span>Validation snapshot</span>
           </button> :
+          current?.path === '/system' ? <div className="mode">System metadata</div> :
           <div className="mode"><span>Data mode</span><DataProvenanceBadge mode="placeholder" /></div>}
         <SearchField items={routes.map(p => ({ label: p.title, action: () => navigate(p.path) }))} />
       </header>

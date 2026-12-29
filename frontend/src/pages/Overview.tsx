@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Activity, Crosshair, Gauge, ScanLine, Info } from 'lucide-react'
 import { locations, presets } from '../data/validation.json'
 import { Panel, MetricCard } from '../components/ui/Display'
@@ -6,10 +6,31 @@ import { Tooltip } from '../components/ui/Overlays'
 import { Coverage } from '../components/charts/Coverage'
 import { Comparison } from '../components/charts/Comparison'
 import { SensorMap } from '../components/maps/SensorMap'
+import { getSensors } from '../services/metadata'
 import './overview.css'
 
 export default function Overview() {
   const [index, setIndex] = useState(1)
+  const [sites, setSites] = useState<typeof locations | null>()
+  useEffect(() => {
+    const controller = new AbortController()
+    getSensors(controller.signal).then(({ dataset, count, sensors }) => {
+      if (dataset !== 'METR-LA' || count !== locations.length || sensors.length !== count) {
+        throw new Error('Unexpected sensor catalog')
+      }
+      const aligned = sensors.map(({ index, sensor_id, latitude, longitude }, i) => {
+        const site = locations[i]
+        if (index !== i || sensor_id !== site.id || latitude !== site.lat || longitude !== site.lon) {
+          throw new Error('Sensor metadata differs from the saved validation snapshot')
+        }
+        return { id: sensor_id, lat: latitude, lon: longitude, visible: site.visible }
+      })
+      if (!controller.signal.aborted) setSites(aligned)
+    }).catch(() => {
+      if (!controller.signal.aborted) setSites(null)
+    })
+    return () => controller.abort()
+  }, [])
   const preset = presets[index]
   const enabled = locations.filter(site => site.visible[index]).length
   const proposed = preset.metrics.find(m => m.model === 'Dropout')!
@@ -35,10 +56,13 @@ export default function Overview() {
       </div>)}
     </Panel>
     <div className="dashboard">
-      <SensorMap preset={index} />
+      <SensorMap preset={index} locations={sites ?? locations} />
       <Coverage enabled={enabled} index={index} change={setIndex} />
       <Comparison metrics={preset.metrics} />
     </div>
-    <footer>Saved validation results · Simulated input masks · Seed 42 · No live camera data</footer>
+    <footer>Saved validation results · Simulated input masks · Seed 42 · No live camera data
+      <span role="status">{sites === null ? ' · Using bundled sensor coordinates' :
+        sites && ' · Sensor coordinates from API'}</span>
+    </footer>
   </div>
 }

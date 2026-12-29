@@ -39,6 +39,7 @@ function Brand() {
 }
 
 export function AppShell() {
+  const replayPosition = useRef({ index: 0, sensor: 0, lead: 0 })
   const [compact, setCompact] = useState(() => {
     try { return localStorage.getItem(preference) === '1' } catch { return false }
   })
@@ -99,11 +100,13 @@ export function AppShell() {
           <button className="mode snapshot" aria-label="About this validation snapshot" onClick={() => about.current?.showModal()}>
             <History size={17} /><span>Validation snapshot</span>
           </button> :
+          current?.path === '/forecasting' || current?.path === '/warnings' ?
+          <Link className="mode snapshot" to="/?mode=replay"><History size={17} />Historical replay</Link> :
           current?.path === '/system' ? <div className="mode">System metadata</div> :
           <div className="mode"><span>Data mode</span><DataProvenanceBadge mode="placeholder" /></div>}
         <SearchField items={routes.map(p => ({ label: p.title, action: () => navigate(p.path) }))} />
       </header>
-      <main id="main" tabIndex={-1}><Outlet /></main>
+      <main id="main" tabIndex={-1}><Outlet context={replayPosition} /></main>
     </div>
   </div>
 }

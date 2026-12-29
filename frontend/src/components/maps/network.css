@@ -32,7 +32,7 @@
   border:2px solid #515659; background:white;
 }
 .geo-point[data-state=Group] {
-  width:30px; height:30px; background:conic-gradient(var(--steel) var(--share),white 0);
+  width:30px; height:30px; background:conic-gradient(var(--cluster-color) var(--share),white 0);
   box-shadow:0 0 0 1px white, 0 2px 5px #12223355;
 }
 .geo-point[data-state=Group] > span {

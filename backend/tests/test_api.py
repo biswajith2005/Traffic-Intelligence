@@ -29,11 +29,13 @@ def test_merged_workspace(tmp_path, monkeypatch):
     assert health.json() == {"status": "ok", "sensors_ready": True, "artifacts_ready": True}
     info = system.json()
     assert info["mode"] == "historical_replay"
+    assert info["forecasting_ready"]
     assert info["verified_files"] == 71 and not info["issues"]
     assert info["sensor_count"] == 207
     assert {path: set(route) for path, route in spec.json()["paths"].items()} == {
         "/api/health": {"get"}, "/api/system": {"get"}, "/api/sensors": {"get"},
         "/api/replay/metadata": {"get"}, "/api/replay/frame": {"post"},
+        "/api/forecast": {"post"}, "/api/forecast/export/{file_type}": {"post"},
     }
     with (ROOT / METADATA).open(encoding="utf-8-sig", newline="") as stream:
         expected = [dict(index=int(r["index"]), sensor_id=r["sensor_id"],

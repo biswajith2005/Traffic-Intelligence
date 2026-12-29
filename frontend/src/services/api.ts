@@ -8,12 +8,16 @@ export class ApiError extends Error {
   }
 }
 
-export async function requestJson<T>(path: `/${string}`, options: RequestInit = {}): Promise<T> {
+export async function requestApi(path: `/${string}`, options: RequestInit = {}) {
   const headers = new Headers(options.headers)
-  headers.set('Accept', 'application/json')
+  if (!headers.has('Accept')) headers.set('Accept', 'application/json')
   const response = await fetch(base + path, { ...options, headers })
   if (!response.ok) {
     throw new ApiError(response.status, await response.json().catch(() => null))
   }
-  return response.json()
+  return response
+}
+
+export async function requestJson<T>(path: `/${string}`, options: RequestInit = {}): Promise<T> {
+  return (await requestApi(path, options)).json()
 }

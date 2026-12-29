@@ -31,16 +31,20 @@ class Replay:
             last_origin=data.times[data.starts[-1] + offset].astype("datetime64[s]").item(),
         )
 
-    def frame(self, index: int) -> ReplayFrame:
+    def history(self, index: int):
         data = self.data
         if not 0 <= index < len(data):
             raise IndexError("Replay index outside validation range")
         start = data.starts[index]
         # Slice history directly so the sequence's future target fields are never fetched.
         history = slice(start, start + data.config.history)
-        times = data.times[history].astype("datetime64[s]").tolist()
-        mask = data.mask[history].astype(bool)
-        speeds = np.where(mask, data.mph[history], None)
+        return data.times[history], data.mph[history], data.mask[history]
+
+    def frame(self, index: int) -> ReplayFrame:
+        timestamps, mph, observed = self.history(index)
+        times = timestamps.astype("datetime64[s]").tolist()
+        mask = observed.astype(bool)
+        speeds = np.where(mask, mph, None)
         return ReplayFrame(window_index=index, origin=times[-1], timestamps=times,
                            sensor_ids=self.metadata.sensor_ids, speeds_mph=speeds.tolist(),
                            observation_mask=mask.tolist())

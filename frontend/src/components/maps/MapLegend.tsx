@@ -4,11 +4,17 @@ import { hasInput } from './mapTypes'
 export function MapLegend({ layer, sites, displayed }: { layer: Layer; sites: Site[]; displayed: number }) {
   const enabled = sites.filter(hasInput).length
   const replay = !!sites[0]?.observation
+  const prediction = sites[0]?.prediction
   return <div className="map-legend">
     {layer === 'availability' ? <>
       <span><i />{enabled} {replay ? 'observed' : 'enabled'}</span>
       <span><i className="ring" />{sites.length - enabled} {replay ? 'unavailable' : 'hidden'}</span>
-    </> : <span>{layer === 'congestion' ? 'Low · Medium · Severe · Unknown' : 'Candidate · Selected · Unselected'}</span>}
+    </> : layer === 'congestion' ? <>
+      <span><i style={{ background: 'var(--color-low)' }} />Low</span>
+      <span><i style={{ background: 'var(--color-medium)' }} />Medium</span>
+      <span><i style={{ background: 'var(--color-severe)' }} />High · arc shows share</span>
+      {prediction && <span>+{prediction.step.horizon_minutes} min · {prediction.fallback ? 'Historical Average' : 'Forecast'}</span>}
+    </> : <span>Candidate · Selected · Unselected</span>}
     <span title={replay ? 'Genuine readings at the selected time' : 'Availability is configured. Actual observations may be missing.'}>
       {displayed !== sites.length ? displayed + ' shown' : replay ? 'Validation data' : 'Configured inputs'}
     </span>

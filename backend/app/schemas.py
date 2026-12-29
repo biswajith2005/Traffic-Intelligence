@@ -40,6 +40,7 @@ class SystemInfo(BaseModel):
     issues: list[ArtifactIssue]
     video_features_present: bool
     simulated_network_present: bool
+    forecasting_ready: bool = False
 
     def health(self) -> Health:
         return Health(status="degraded" if self.issues else "ok",

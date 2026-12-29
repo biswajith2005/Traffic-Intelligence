@@ -9,6 +9,7 @@ export interface Health {
 }
 
 export interface SystemInfo {
+  forecasting_ready: boolean
   api_version: string
   mode: 'metadata_only' | 'historical_replay'
   dataset: 'METR-LA'

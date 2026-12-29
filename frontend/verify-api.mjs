@@ -5,6 +5,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 import { verifyReplay } from './verify-replay.mjs'
+import { verifyForecast } from './verify-forecast.mjs'
 
 const backend = 'http://127.0.0.1:8000'
 const proxy = 'http://127.0.0.1:5173'
@@ -14,7 +15,7 @@ const api = spawn(python, ['-B', '-m', 'uvicorn', 'backend.app.main:app', '--hos
   '--port', '8000'], { cwd: '..', windowsHide: true, stdio: 'inherit' })
 let vite, browser
 try {
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < 240; i++) {
     assert.equal(api.exitCode, null, 'Uvicorn exited during startup')
     const response = await fetch(backend + '/api/health').catch(() => null)
     if (response?.ok) break
@@ -58,6 +59,7 @@ try {
   assert.equal(await page.getByText(/Using bundled sensor coordinates/).count(), 0)
   console.log('PASS React system information and sensor directory')
   await verifyReplay(page, proxy)
+  await verifyForecast(page, proxy)
   await page.goto(proxy)
   await page.route('**/api/sensors', route => route.fulfill({ json: { dataset: 'METR-LA', count: 0, sensors: [] } }))
   await page.reload()

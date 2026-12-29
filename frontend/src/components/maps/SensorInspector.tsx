@@ -23,7 +23,14 @@ export function SensorInspector({ site, saved, onSave, close }: Props) {
       <dt>Longitude</dt><dd>{site.lon.toFixed(5)}°</dd>
       {site.observation ? <>
         <dt>Dataset time</dt><dd>{site.observation.timestamp.slice(0, 16).replace('T', ' ')}</dd>
-        <dt>Observed speed</dt><dd>{measurement(site)}</dd>
+        <dt>Observed speed</dt><dd data-observed>{measurement(site)}</dd>
+        {site.prediction ? <>
+          <dt>Forecast +{site.prediction.step.horizon_minutes} min</dt>
+          <dd>{site.prediction.step.mph == null ? 'Unavailable' : site.prediction.step.mph.toFixed(2) + ' mph'}</dd>
+          <dt>Severity</dt><dd>{site.prediction.step.severity}</dd>
+          <dt>Speed source</dt><dd>{site.prediction.fallback ? 'Historical Average' : 'GRU attention'}</dd>
+          <dt>30 min onset</dt><dd>{site.prediction.warning.replaceAll('_', ' ')}</dd>
+        </> : <><dt>Forecast</dt><dd>Unavailable</dd></>}
       </> : <>
         <dt>Configured input</dt><dd>{site.enabled ? 'Enabled' : 'Hidden'}</dd>
         <dt>Measurement</dt><dd>Unavailable</dd>

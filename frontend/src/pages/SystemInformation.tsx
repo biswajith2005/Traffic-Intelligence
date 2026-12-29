@@ -25,6 +25,7 @@ export function SystemInformation() {
   const rows = [
     ['Metadata API', health.status === 'ok' ? 'Ready' : 'Degraded'],
     ['Historical validation replay', info.mode === 'historical_replay' ? 'Available' : 'Unavailable'],
+    ['Frozen forecasting stack', info.forecasting_ready ? 'Loaded' : 'Unavailable'],
     [info.dataset + ' sensor locations', health.sensors_ready ? String(info.sensor_count) : 'Unavailable'],
     ['Forecasting files verified at startup', String(info.verified_files)],
     ['Freeze baseline', info.freeze_commit?.slice(0, 7) ?? 'Unavailable'],
@@ -32,7 +33,7 @@ export function SystemInformation() {
     ['Simulated corridor configuration', info.simulated_network_present ? 'Present' : 'Missing'],
   ]
   return <Panel>
-    <SectionHeader title="Integration status" note="Model inference is disabled.">
+    <SectionHeader title="Integration status" note="Historical METR-LA validation data only.">
       <code>API v{info.api_version}</code>
     </SectionHeader>
     <DataTable caption="Backend startup checks" rows={rows} rowKey={row => row[0]} columns={[

@@ -49,7 +49,7 @@ export function LayerMenu({ filters, change, layer, setLayer, sites, close }: Op
     <label>Display
       <select value={layer} onChange={e => setLayer(e.target.value as Layer)}>
         <option value="availability">{replay ? 'Observation availability' : 'Configured availability'}</option>
-        <option disabled={!congestion} value="congestion">Congestion</option>
+        <option disabled={!congestion} value="congestion">{sites[0]?.prediction ? 'Forecast severity' : 'Congestion'}</option>
         <option disabled={!placement} value="placement">Placement</option>
       </select>
     </label>

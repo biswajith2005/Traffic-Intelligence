@@ -5,6 +5,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 
 from .config import API_VERSION, ROOT, SCALER, VALIDATION
+from .forecast_api import router as forecast_router
 from .readiness import inspect_artifacts
 from .schemas import ArtifactIssue, FrameRequest, Health, ReplayFrame, ReplayMetadata, SensorCatalog, SystemInfo
 
@@ -15,6 +16,7 @@ def create_app(root: Path = ROOT) -> FastAPI:
         info, catalog = inspect_artifacts(root)
         app.state.info, app.state.catalog = info, catalog
         app.state.replay = None
+        app.state.forecasting = None
         blocked = any(issue.path in (SCALER, VALIDATION) or issue.path.startswith("src/forecasting/")
                       for issue in info.issues)
         if catalog and not blocked:
@@ -25,9 +27,18 @@ def create_app(root: Path = ROOT) -> FastAPI:
             except (ImportError, OSError, ValueError, KeyError):
                 logging.getLogger(__name__).exception("Could not initialize validation replay")
                 info.issues.append(ArtifactIssue(path="replay", reason="unreadable"))
+        if app.state.replay is not None and not info.issues:
+            try:
+                from .forecasting import ForecastService
+                app.state.forecasting = ForecastService(app.state.replay)
+                info.forecasting_ready = True
+            except Exception:
+                logging.getLogger(__name__).exception("Frozen stack initialization failed")
+                info.issues.append(ArtifactIssue(path="forecasting", reason="unreadable"))
         yield
 
     api = FastAPI(title="Traffic Intelligence", version=API_VERSION, lifespan=lifespan)
+    api.include_router(forecast_router)
 
     @api.get("/api/health")
     def health() -> Health:

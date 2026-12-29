@@ -36,7 +36,7 @@ export async function verifyReplay(page, proxy) {
   await button('Browse sensors').click()
   await page.getByRole('searchbox', { name: 'Find sensor ID' }).fill('773869')
   await page.locator('.sensor-list button').first().click()
-  const value = page.locator('.inspector dd').last()
+  const value = page.locator('.inspector [data-observed]')
   assert.equal(await value.textContent(), '61.13 mph')
   await button('Next frame').click()
   await at(second)

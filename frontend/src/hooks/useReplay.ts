@@ -1,11 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type RefObject } from 'react'
+import { useOutletContext } from 'react-router'
+import { loadForecast } from '../services/forecast'
+import type { ForecastResponse } from '../types/forecast'
 import { loadFrame, loadReplay } from '../services/replay'
 import type { ReplayFrame } from '../types/api'
 
-export function useReplay() {
+export function useReplay(requireForecast = false) {
+  const position = useOutletContext<RefObject<{index: number; sensor: number; lead: number}>>()
+  const [forecast, setForecast] = useState<ForecastResponse>()
   const [catalog, setCatalog] = useState<Awaited<ReturnType<typeof loadReplay>>>()
   const [frame, setFrame] = useState<ReplayFrame>()
-  const [index, setIndex] = useState(0)
+  const [index, setIndex] = useState(() => position.current.index)
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState(1)
   const [failed, setFailed] = useState(false)
@@ -21,7 +26,13 @@ export function useReplay() {
       try {
         const source = catalog ?? await loadReplay(signal)
         const result = await loadFrame(source.metadata, index, signal)
+        const prediction = await loadForecast(result, signal).catch(error => {
+          if (requireForecast) throw error
+          return undefined
+        })
         if (controller.signal.aborted) return
+        position.current.index = index
+        setForecast(prediction)
         setCatalog(source)
         setFrame(result)
         if (index === source.metadata.window_count - 1) setPlaying(false)
@@ -34,7 +45,7 @@ export function useReplay() {
     }
     const timer = window.setTimeout(fetchFrame, catalog && !playing ? 90 : 0)
     return () => { clearTimeout(timer); controller.abort() }
-  }, [index, attempt, catalog, pending, playing])
+  }, [index, attempt, catalog, pending, playing, position, requireForecast])
 
   useEffect(() => {
     if (!playing || pending || index >= last) return
@@ -58,6 +69,6 @@ export function useReplay() {
     setAttempt(n => n + 1)
   }
 
-  return { catalog, frame, index, last, playing, speed, pending, failed,
+  return { catalog, frame, forecast, position, index, last, playing, speed, pending, failed,
     seek, toggle, setSpeed, retry, reset: () => { seek(0); setSpeed(1) } }
 }

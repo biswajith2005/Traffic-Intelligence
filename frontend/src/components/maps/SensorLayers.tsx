@@ -75,12 +75,16 @@ export function SensorLayers({ map, sites, saved, selected, layer, onPick }: Pro
       const site = members[0]
       const state = layer === 'congestion' ? site.congestion ?? 'Unknown' :
         layer === 'placement' ? site.placement ?? 'Unknown' : hasInput(site) ? 'Enabled' : 'Hidden'
-      const label = count > 1 ? count + ' sensors · ' + enabled + (site.observation ? ' observed' : ' enabled')
-        : site.id + ' · ' + (site.observation ? measurement(site) : state)
+      const risk = layer === 'congestion'
+      const high = members.filter(s => s.congestion === 'Severe').length
+      const label = count > 1 ? count + ' sensors · ' +
+        (risk ? high + ' high' : enabled + (site.observation ? ' observed' : ' enabled'))
+        : site.id + ' · ' + (risk ? state : site.observation ? measurement(site) : state)
       return <button key={site.id} className="geo-point" tabIndex={-1} aria-label={label}
         data-count={count} data-enabled={enabled} data-ids={members.map(s => s.id).join(',')} data-selected={active}
         data-state={count === 1 ? state : 'Group'}
-        style={{ left:x, top:y, '--share': (enabled/count)*360+'deg' } as React.CSSProperties}
+        style={{ left:x, top:y, '--share': ((risk ? high : enabled)/count)*360+'deg',
+          '--cluster-color': risk ? 'var(--color-severe)' : 'var(--steel)' } as React.CSSProperties}
         onClick={() => onPick(members)}>
         <span>{count > 1 && count}</span>
         {savedHere && <Bookmark className="flag" size={15} fill="currentColor" />}

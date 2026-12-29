@@ -1,3 +1,5 @@
+import type { SpeedPrediction, WarningStatus } from '../../types/forecast'
+
 export type Layer = 'availability' | 'congestion' | 'placement'
 export type Congestion = 'Low' | 'Medium' | 'Severe' | 'Unknown'
 export type Placement = 'Candidate' | 'Selected' | 'Unselected'
@@ -7,6 +9,7 @@ export interface Site {
   lon: number
   enabled: boolean
   observation?: { timestamp: string; mph: number | null }
+  prediction?: { step: SpeedPrediction; fallback: boolean; warning: WarningStatus }
   congestion?: Congestion
   placement?: Placement
 }

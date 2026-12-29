@@ -14,7 +14,14 @@ import { hasInput } from './mapTypes'
 const bookmarkKey = 'traffic.metr-la.bookmarks'
 const initial: Filters = { enabled:true, hidden:true, savedOnly:false }
 
-export function NetworkMap({ sites, toolbar }: { sites: Site[]; toolbar?: ReactNode }) {
+interface Props {
+  sites: Site[]
+  toolbar?: ReactNode
+  onInspect?: (id: string) => void
+  activeId?: string
+}
+
+export function NetworkMap({ sites, toolbar, onInspect, activeId }: Props) {
   const host = useRef<HTMLElement>(null)
   const { container, map, status, retry } = useNetworkView(sites)
   const [panel, setPanel] = useState<'search' | 'layers' | 'inspect'>()
@@ -24,7 +31,7 @@ export function NetworkMap({ sites, toolbar }: { sites: Site[]; toolbar?: ReactN
   const [temporary, setTemporary] = useState(false)
   const [expanded, expand] = useState(false)
   const [filters, change] = useState(initial)
-  const [layer, setLayer] = useState<Layer>('availability')
+  const [layer, setLayer] = useState<Layer>(activeId ? 'congestion' : 'availability')
   const current = sites.find(s => s.id === selected)
   const shown = sites.filter(s => (hasInput(s) ? filters.enabled : filters.hidden) &&
     (!filters.savedOnly || saved.includes(s.id)))
@@ -47,10 +54,24 @@ export function NetworkMap({ sites, toolbar }: { sites: Site[]; toolbar?: ReactN
 
   function showSensor(site: Site) {
     select(site.id)
+    onInspect?.(site.id)
     setPanel('inspect')
     if (!shown.includes(site)) change(initial)
     if (map) focusSite(map, site)
   }
+
+  const previousId = useRef(activeId)
+  useEffect(() => {
+    if (activeId === previousId.current) return
+    previousId.current = activeId
+    if (!activeId || activeId === selected) return
+    const site = sites.find(s => s.id === activeId)
+    if (!site) return
+    select(undefined)
+    setPanel(undefined)
+    if (!shown.includes(site)) change(initial)
+    if (map) focusSite(map, site)
+  }, [activeId, selected, map, sites, shown])
 
   function pick(group: Site[]) {
     if (!map) return
@@ -68,7 +89,7 @@ export function NetworkMap({ sites, toolbar }: { sites: Site[]; toolbar?: ReactN
   function reset(clear = false) {
     setPanel(undefined)
     select(undefined)
-    if (clear) { change(initial); setLayer('availability') }
+    if (clear) { change(initial); setLayer(activeId ? 'congestion' : 'availability') }
     if (map) fit(map, sites)
   }
 
@@ -120,7 +141,7 @@ export function NetworkMap({ sites, toolbar }: { sites: Site[]; toolbar?: ReactN
       else if (expanded) toggleFullscreen()
     }}>
     <div className="atlas-top">
-      <div><h2>{sites[0]?.observation ? 'Historical replay' : 'Sensor network'}</h2>
+      <div><h2>{activeId ? 'Forecast map' : sites[0]?.observation ? 'Historical replay' : 'Sensor network'}</h2>
         <p>METR-LA · {sites.length} traffic sensors</p></div>
       <MapControls expanded={expanded} expand={toggleFullscreen}
         browse={() => { setNearby([]); setPanel('search') }}
@@ -130,7 +151,7 @@ export function NetworkMap({ sites, toolbar }: { sites: Site[]; toolbar?: ReactN
     <div className="viewport" data-panel={panel}>
       <div className="map-host" ref={container} />
       {map && <>
-        <SensorLayers map={map} sites={shown} saved={saved} selected={selected} layer={layer} onPick={pick} />
+        <SensorLayers map={map} sites={shown} saved={saved} selected={selected ?? activeId} layer={layer} onPick={pick} />
         <ZoomControls map={map} fit={() => reset()} reset={() => reset(true)} />
       </>}
       {!panel && status === 'loading' && <span className="map-notice" role="status">Loading basemap…</span>}

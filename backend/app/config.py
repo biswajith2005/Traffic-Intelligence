@@ -8,4 +8,5 @@ METADATA = "data/metr_la/graph_sensor_locations.csv"
 VALIDATION = "data/metr_la/processed/validation.npz"
 SENSOR_COUNT = 207
 SCALER = "data/metr_la/processed/sequences/scaler.npz"
-API_VERSION = "1.1.0"
+API_VERSION = "1.2.0"
+FORECAST_CACHE_SIZE = 16

@@ -1,0 +1,310 @@
+{
+  "protocol_id": "TI-8A-v1",
+  "status": "frozen_design_only",
+  "test_access_authorized": false,
+  "execution_authorized": false,
+  "baseline_git": "1e573c17ba1b3c65f74cdf3ef86165e37ad1f3e9",
+  "model_manifest": "configs/forecasting/model_freeze.json",
+  "manifest_sha256": "5002ef4e57311f8c965d362324f53a2e818eae2419908e8dfa9d193b00383ecd",
+  "data": {
+    "dataset": "METR-LA",
+    "split": "test",
+    "processed_file_after_authorization": "data/metr_la/processed/test.npz",
+    "clock": "dataset",
+    "first_row": "2012-06-04T04:50:00",
+    "last_row": "2012-06-27T23:55:00",
+    "rows": 6854,
+    "sensors": 207,
+    "interval_minutes": 5,
+    "history_steps": 12,
+    "stride": 1,
+    "leads_minutes": [
+      5,
+      10,
+      15,
+      20,
+      25,
+      30
+    ],
+    "origins": 6837,
+    "first_origin": "2012-06-04T05:45:00",
+    "last_origin": "2012-06-27T23:25:00",
+    "input_schedule_rows": 6848,
+    "origin_sensor_cells": 1415259,
+    "speed_cells": 8491554,
+    "origin_sampling": "all",
+    "truth": "original positive finite observed values only",
+    "units": "mph"
+  },
+  "populations": [
+    "overall",
+    "visible_at_origin",
+    "hidden_at_origin"
+  ],
+  "invalid_denominator": "null_with_reason",
+  "pairing": "identical genuine targets plus pairwise common issued subsets",
+  "primary_contrasts": [
+    [
+      "panel:visible_42_0",
+      "dropout-minus-original",
+      "pooled_mae_mph"
+    ],
+    [
+      "panel:50:101-105",
+      "dropout-minus-original",
+      "hidden_pooled_mae_mph"
+    ],
+    [
+      "placement:5200:intact",
+      "greedy-minus-random,greedy-minus-uniform",
+      "overall_pooled_mae_mph"
+    ],
+    [
+      "failure:5200:fixed50",
+      "within_algorithm_failed-minus-intact",
+      "overall_pooled_mae_mph"
+    ]
+  ],
+  "panel": {
+    "masks": "outputs/forecasting/gru_attention_dropout/availability.csv",
+    "anchor_seed": 42,
+    "anchor_outages_pct": [
+      0,
+      25,
+      50,
+      75,
+      100
+    ],
+    "replicate_seeds": [
+      101,
+      102,
+      103,
+      104,
+      105
+    ],
+    "partial_pct": [
+      25,
+      50,
+      75
+    ],
+    "speed": [
+      "historical_average",
+      "speed_xgboost",
+      "gru_with_ha_fallback",
+      "original_attention",
+      "dropout_attention"
+    ],
+    "severity": "each_speed_method",
+    "duration": [
+      "historical_duration",
+      "xgboost_duration",
+      "dropout_trajectory",
+      "coverage_duration"
+    ],
+    "probability": [
+      "global_frequency",
+      "historical_frequency",
+      "xgboost_sigmoid",
+      "coverage_raw",
+      "coverage_calibrated"
+    ],
+    "warning": [
+      "silent",
+      "historical",
+      "xgboost_sigmoid",
+      "original_trajectory",
+      "dropout_trajectory",
+      "coverage_raw"
+    ]
+  },
+  "deployment": {
+    "stack": "FrozenStack proposed outputs only",
+    "methods": [
+      "greedy",
+      "uniform",
+      "random"
+    ],
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "costs": {
+      "installation": 80,
+      "annual_maintenance": 20,
+      "unit": "simulated_first_year"
+    },
+    "budgets": [
+      0,
+      5200,
+      10400,
+      15500,
+      20700
+    ],
+    "selected_counts": [
+      0,
+      52,
+      104,
+      155,
+      207
+    ],
+    "failure_budget": 5200,
+    "failures": [
+      "single",
+      "multiple",
+      "important",
+      "fixed25",
+      "fixed50",
+      "fixed75",
+      "fixed100",
+      "dropout",
+      "intermittent"
+    ],
+    "multiple": 2,
+    "dropout_pct": 25,
+    "burst_pct": 4,
+    "burst_steps": 8,
+    "failure_seed": "int(numpy.random.SeedSequence([seed,5]).generate_state(1)[0])",
+    "column_order": "canonical deployed sensor order",
+    "schedule": "one continuous schedule per cell",
+    "cells_by_arm": {
+      "panel": 20,
+      "placement": 75,
+      "failure": 135
+    },
+    "total_logical_cells": 230
+  },
+  "rules": {
+    "free_flow": "frozen training p95",
+    "severity_lower_inclusive": {
+      "Low": 0.75,
+      "Medium": 0.5,
+      "High": 0
+    },
+    "severity_negative_speed_floor_mph": 0,
+    "duration_bins_minutes": [
+      "(0,30]",
+      "(30,60]",
+      "(60,infinity)"
+    ],
+    "active_min_probability": 0.5,
+    "probability_report": "calibrated",
+    "calibration_bins": 10,
+    "warning": {
+      "primary": "coverage_raw",
+      "operator": ">=",
+      "policy": "threshold",
+      "observed_low_medium": "raw_conditional",
+      "unobserved_state": "raw_joint",
+      "coverage_raw": 0.119,
+      "xgboost_sigmoid": 0.12,
+      "historical": 0.16,
+      "horizon_minutes": 30
+    },
+    "episode_attribution": "last_evaluated_pre_onset_origin",
+    "lead_minutes": [
+      5,
+      10,
+      15,
+      20,
+      25,
+      30
+    ],
+    "seed_aggregation": "arithmetic mean and sample SD ddof=1; anchor separate",
+    "inference": "descriptive paired differences only"
+  },
+  "metrics": {
+    "speed": [
+      "MAE",
+      "RMSE",
+      "MAPE",
+      "coverage"
+    ],
+    "severity": [
+      "confusion",
+      "accuracy",
+      "balanced_accuracy",
+      "precision_recall_f1_by_class",
+      "macro_f1",
+      "weighted_f1",
+      "system_high_recall"
+    ],
+    "duration": [
+      "MAE",
+      "RMSE",
+      "median_AE",
+      "signed_bias",
+      "coverage",
+      "recovery_30_confusion",
+      "active_state_classification"
+    ],
+    "probability": [
+      "AP",
+      "ROC_AUC",
+      "Brier",
+      "log_loss",
+      "ECE",
+      "reliability",
+      "prevalence",
+      "coverage"
+    ],
+    "warning": [
+      "confusion",
+      "precision",
+      "recall",
+      "F1",
+      "F2",
+      "FPR",
+      "FNR",
+      "false_per_1000",
+      "false_already_high",
+      "unresolved",
+      "coverage",
+      "abstention",
+      "episode_recall",
+      "missed",
+      "duplicates",
+      "lead_distribution"
+    ]
+  },
+  "runtime": {
+    "reference_device": "cpu",
+    "torch_threads": 1,
+    "loader_workers": 0,
+    "parallel_cells": 1,
+    "inference_batch": 8,
+    "accumulator": "float64",
+    "seed": 42,
+    "preflight_validation_indices": [
+      0,
+      2630,
+      3410
+    ],
+    "benchmark_validation_start": 0,
+    "benchmark_validation_count": 64,
+    "warmup_origins": 8,
+    "repeats": 3,
+    "resource_checks_every_batches": 32,
+    "max_process_rss_gib": 6,
+    "min_free_system_gib": 2,
+    "min_free_disk_gib": 20,
+    "cache": "exact input identity within run only",
+    "acceptance": {
+      "widths_px": [
+        360,
+        768,
+        1280,
+        1440
+      ],
+      "browser": "Chrome",
+      "api_absolute_tolerance": 0.00001,
+      "relative_tolerance": 0.000001,
+      "replay_timeout_seconds": 10,
+      "benchmark_warm_requests": 30
+    }
+  },
+  "final_output_root": "outputs/final_evaluation/TI-8A-v1/<run_id>/",
+  "protocol": "docs/phase8a_evaluation_protocol.md"
+}

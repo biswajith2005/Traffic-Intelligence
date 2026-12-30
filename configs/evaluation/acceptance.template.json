@@ -1,0 +1,76 @@
+{
+  "reviewer": "",
+  "release_sha256": "",
+  "cases": {
+    "A01": {
+      "status": "pending",
+      "environment": "",
+      "command": "",
+      "evidence": "",
+      "ticket": ""
+    },
+    "A02": {
+      "status": "pending",
+      "environment": "",
+      "command": "",
+      "evidence": "",
+      "ticket": ""
+    },
+    "A03": {
+      "status": "pending",
+      "environment": "",
+      "command": "",
+      "evidence": "",
+      "ticket": ""
+    },
+    "A04": {
+      "status": "pending",
+      "environment": "",
+      "command": "",
+      "evidence": "",
+      "ticket": ""
+    },
+    "A05": {
+      "status": "pending",
+      "environment": "",
+      "command": "",
+      "evidence": "",
+      "ticket": ""
+    },
+    "A06": {
+      "status": "pending",
+      "environment": "",
+      "command": "",
+      "evidence": "",
+      "ticket": ""
+    },
+    "A07": {
+      "status": "pending",
+      "environment": "",
+      "command": "",
+      "evidence": "",
+      "ticket": ""
+    },
+    "A08": {
+      "status": "pending",
+      "environment": "",
+      "command": "",
+      "evidence": "",
+      "ticket": ""
+    },
+    "A09": {
+      "status": "pending",
+      "environment": "",
+      "command": "",
+      "evidence": "",
+      "ticket": ""
+    },
+    "A10": {
+      "status": "pending",
+      "environment": "",
+      "command": "",
+      "evidence": "",
+      "ticket": ""
+    }
+  }
+}

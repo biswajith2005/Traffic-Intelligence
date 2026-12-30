@@ -1,0 +1,148 @@
+{
+  "adapter": {
+    "configs/evaluation/acceptance.template.json": "d9736a1ae0a7ace1822383cfacf24b427534c13d729a3c205939a190683c2cc0",
+    "docs/phase8b_release.md": "0a742510761bdea0053201f83d1346562231f5d11a2bf5baccddf9d39c064574",
+    "outputs/final_evaluation/.gitignore": "240a3e0d37d2e86b614063f5347eb02d4f99ca6c254de6b82871ff8d95532a7d",
+    "tests/final_eval/test_release.py": "fa62d6ac8dd635c325aae5614c349d6d7b1f8ffbc8271067a98f49f69bbfe299",
+    "tools/final_eval/__main__.py": "8f39ea357d3f27a28cf0dcdb58176f39d315cdc3740d0d05f678904ce3350c5c",
+    "tools/final_eval/campaign.py": "f22a618db5653a803c489a2d0ff0b9935b5a7205f8250fc101cfcd75aa0be06d",
+    "tools/final_eval/operations.py": "b7befe5e13faf7ab88735f2fb29a70bcd5e805078d924d89498e41069f44505f",
+    "tools/final_eval/release.py": "b5564801c3c5525dfbc583439b485d17bb2319e0cbd6c197c65fac21cf62222b",
+    "tools/final_eval/summary.py": "3ec120049d673dfac0f576e0b575efe539c0426b321981864faa009c9bdf4f73"
+  },
+  "authorization": {
+    "acceptance": "outputs/final_evaluation/acceptance.json",
+    "approval": "AUTHORIZE TI-8A-v1 release-01 HELD-OUT EVALUATION",
+    "requires": "Named reviewer, A01-A10 passes, trusted release SHA-256",
+    "scope": "One campaign, fresh approval on every resume, no refitting or tuning"
+  },
+  "base_revision": "d08fd703d950e6d8c2afda00af250fe39b7028f7",
+  "conditions": 230,
+  "design": {
+    "clock": "dataset",
+    "dataset": "METR-LA",
+    "first_origin": "2012-06-04T05:45:00",
+    "first_row": "2012-06-04T04:50:00",
+    "history_steps": 12,
+    "input_schedule_rows": 6848,
+    "interval_minutes": 5,
+    "last_origin": "2012-06-27T23:25:00",
+    "last_row": "2012-06-27T23:55:00",
+    "leads_minutes": [
+      5,
+      10,
+      15,
+      20,
+      25,
+      30
+    ],
+    "origin_sampling": "all",
+    "origin_sensor_cells": 1415259,
+    "origins": 6837,
+    "processed_file_after_authorization": "data/metr_la/processed/test.npz",
+    "rows": 6854,
+    "sensors": 207,
+    "speed_cells": 8491554,
+    "split": "test",
+    "stride": 1,
+    "truth": "original positive finite observed values only",
+    "units": "mph"
+  },
+  "distinct_predictions": 151,
+  "environment": {
+    "native": {
+      "MKL_NUM_THREADS": null,
+      "OMP_NUM_THREADS": null,
+      "OPENBLAS_NUM_THREADS": null
+    },
+    "packages": {
+      "fastapi": "0.170.2",
+      "joblib": "1.6.0",
+      "matplotlib": "3.11.2",
+      "numpy": "2.5.5",
+      "pandas": "3.1.2",
+      "pillow": "13.0.0",
+      "pydantic": "2.14.4",
+      "pytest": "9.2.0",
+      "scikit-learn": "1.10.0",
+      "scipy": "1.18.1",
+      "tables": "3.11.1",
+      "threadpoolctl": "3.8.0",
+      "torch": "2.11.0+cu128",
+      "xgboost": "3.4.1"
+    },
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 141 Stepping 1, GenuineIntel",
+    "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]"
+  },
+  "exact_reuses": 79,
+  "execution_authorized": false,
+  "matched_pairs": 270,
+  "output": "outputs/final_evaluation/TI-8A-v1/release-01",
+  "pins": {
+    "configs/forecasting/model_freeze.json": "5002ef4e57311f8c965d362324f53a2e818eae2419908e8dfa9d193b00383ecd",
+    "configs/forecasting/phase8a/SHA256SUMS": "402daf99fa67fd8b4c9a6c0ee25bcd6ef6bd7f36698e9ac6aa3a28d93f0b0833",
+    "outputs/phase8b/runner.json": "6ceb45b9e2291a7b9e1d650f5d2ad68b6aeb3077ba25d23f6bb6d7b81fb67a34",
+    "outputs/phase8b/runs/masks/inventory.json": "adb8eb39c9b287abf4d77129ef39f99de1d29e066ef644a661dd9cb778f185ab",
+    "outputs/phase8b/verification.json": "0d21a512254dea86bc9882ce6bb350024cf6caf1659cbb86dad9b8d104c28141"
+  },
+  "protocol": "TI-8A-v1",
+  "resources": {
+    "projected_hours": 11.788183670285745,
+    "session_hours": 16,
+    "working_gib": 35
+  },
+  "run_id": "release-01",
+  "runner": "dad4b225353e867c40449ea163e12d25acd03ad04c0bd7561d2ebc64ebebf13d",
+  "runtime": {
+    "acceptance": {
+      "api_absolute_tolerance": 1e-05,
+      "benchmark_warm_requests": 30,
+      "browser": "Chrome",
+      "relative_tolerance": 1e-06,
+      "replay_timeout_seconds": 10,
+      "widths_px": [
+        360,
+        768,
+        1280,
+        1440
+      ]
+    },
+    "accumulator": "float64",
+    "benchmark_validation_count": 64,
+    "benchmark_validation_start": 0,
+    "cache": "exact input identity within run only",
+    "inference_batch": 8,
+    "loader_workers": 0,
+    "max_process_rss_gib": 6,
+    "min_free_disk_gib": 20,
+    "min_free_system_gib": 2,
+    "parallel_cells": 1,
+    "preflight_validation_indices": [
+      0,
+      2630,
+      3410
+    ],
+    "reference_device": "cpu",
+    "repeats": 3,
+    "resource_checks_every_batches": 32,
+    "seed": 42,
+    "torch_threads": 1,
+    "warmup_origins": 8
+  },
+  "schedule_binding": "Ordered inventory entries bind deployments, sensor IDs and complete packed grids",
+  "schema": 1,
+  "state": "sealed_pending_review",
+  "test_access_authorized": false,
+  "warning": {
+    "coverage_raw": 0.119,
+    "historical": 0.16,
+    "horizon_minutes": 30,
+    "observed_low_medium": "raw_conditional",
+    "operator": ">=",
+    "policy": "threshold",
+    "primary": "coverage_raw",
+    "unobserved_state": "raw_joint",
+    "xgboost_sigmoid": 0.12
+  }
+}

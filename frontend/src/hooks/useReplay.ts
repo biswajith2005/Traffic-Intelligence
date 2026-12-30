@@ -4,9 +4,14 @@ import { loadForecast } from '../services/forecast'
 import type { ForecastResponse } from '../types/forecast'
 import { loadFrame, loadReplay } from '../services/replay'
 import type { ReplayFrame } from '../types/api'
+import type { PlacementPlan } from '../services/placement'
+
+export function usePosition() {
+  return useOutletContext<RefObject<{index: number; sensor: number; lead: number; plan?: PlacementPlan}>>()
+}
 
 export function useReplay(requireForecast = false) {
-  const position = useOutletContext<RefObject<{index: number; sensor: number; lead: number}>>()
+  const position = usePosition()
   const [forecast, setForecast] = useState<ForecastResponse>()
   const [catalog, setCatalog] = useState<Awaited<ReturnType<typeof loadReplay>>>()
   const [frame, setFrame] = useState<ReplayFrame>()
@@ -25,8 +30,9 @@ export function useReplay(requireForecast = false) {
     async function fetchFrame() {
       try {
         const source = catalog ?? await loadReplay(signal)
-        const result = await loadFrame(source.metadata, index, signal)
-        const prediction = await loadForecast(result, signal).catch(error => {
+        const plan = position.current.plan
+        const result = await loadFrame(source.metadata, index, signal, plan)
+        const prediction = await loadForecast(result, signal, plan).catch(error => {
           if (requireForecast) throw error
           return undefined
         })

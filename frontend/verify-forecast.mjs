@@ -68,6 +68,7 @@ export async function verifyForecast(page, proxy) {
   await page.getByRole('link', { name: 'Early Warning Centre' }).click()
   await page.locator('time[datetime="2012-05-23T08:10:00"]').waitFor()
   const rows = page.locator('.warning-list tbody tr')
+  await rows.first().waitFor()
   assert.equal(await rows.count(), 207)
   await page.getByLabel('Filter decisions').selectOption('early_warning')
   assert.ok(await rows.count() > 0)

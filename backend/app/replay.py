@@ -40,10 +40,12 @@ class Replay:
         history = slice(start, start + data.config.history)
         return data.times[history], data.mph[history], data.mask[history]
 
-    def frame(self, index: int) -> ReplayFrame:
+    def frame(self, index: int, availability: list[bool] | None = None) -> ReplayFrame:
         timestamps, mph, observed = self.history(index)
         times = timestamps.astype("datetime64[s]").tolist()
         mask = observed.astype(bool)
+        if availability is not None:
+            mask &= availability
         speeds = np.where(mask, mph, None)
         return ReplayFrame(window_index=index, origin=times[-1], timestamps=times,
                            sensor_ids=self.metadata.sensor_ids, speeds_mph=speeds.tolist(),

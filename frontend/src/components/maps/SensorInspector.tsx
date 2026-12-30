@@ -21,6 +21,8 @@ export function SensorInspector({ site, saved, onSave, close }: Props) {
     <dl>
       <dt>Latitude</dt><dd>{site.lat.toFixed(5)}°</dd>
       <dt>Longitude</dt><dd>{site.lon.toFixed(5)}°</dd>
+      {site.placement && <><dt>Simulated site</dt><dd>{site.placement}</dd></>}
+      {site.importance !== undefined && <><dt>Training weight</dt><dd>{site.importance.toFixed(5)}</dd></>}
       {site.observation ? <>
         <dt>Dataset time</dt><dd>{site.observation.timestamp.slice(0, 16).replace('T', ' ')}</dd>
         <dt>Observed speed</dt><dd data-observed>{measurement(site)}</dd>
@@ -31,7 +33,7 @@ export function SensorInspector({ site, saved, onSave, close }: Props) {
           <dt>Speed source</dt><dd>{site.prediction.fallback ? 'Historical Average' : 'GRU attention'}</dd>
           <dt>30 min onset</dt><dd>{site.prediction.warning.replaceAll('_', ' ')}</dd>
         </> : <><dt>Forecast</dt><dd>Unavailable</dd></>}
-      </> : <>
+      </> : !site.placement && <>
         <dt>Configured input</dt><dd>{site.enabled ? 'Enabled' : 'Hidden'}</dd>
         <dt>Measurement</dt><dd>Unavailable</dd>
         <dt>Forecast</dt><dd>Unavailable</dd>

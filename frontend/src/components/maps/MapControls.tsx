@@ -53,7 +53,9 @@ export function LayerMenu({ filters, change, layer, setLayer, sites, close }: Op
         <option disabled={!placement} value="placement">Placement</option>
       </select>
     </label>
-    {([['enabled',replay ? 'Observed' : 'Enabled inputs'],['hidden',replay ? 'Unavailable' : 'Simulated unavailable'],['savedOnly','Only bookmarks']] as const).map(([key,label]) =>
+    {([['enabled',layer === 'placement' ? 'Selected' : replay ? 'Observed' : 'Enabled inputs'],
+      ['hidden',layer === 'placement' ? 'Unselected' : replay ? 'Unavailable' : 'Simulated unavailable'],
+      ['savedOnly','Only bookmarks']] as const).map(([key,label]) =>
       <label key={key}><input type="checkbox" checked={filters[key]}
         onChange={e => change({ ...filters, [key]:e.target.checked })} />{label}</label>)}
     {!congestion && <p>Congestion · No sensor feed connected</p>}

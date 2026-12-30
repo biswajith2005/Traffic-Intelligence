@@ -5,6 +5,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Request, Response
 
 from .forecast_schemas import ForecastRequest, ForecastResponse
+from .placement_api import optimize
 
 router = APIRouter(prefix="/api/forecast", tags=["Forecasting"])
 
@@ -16,11 +17,20 @@ def forecast(body: ForecastRequest, request: Request) -> ForecastResponse:
         raise HTTPException(503, "Frozen forecasting unavailable")
     if body.window_index >= service.replay.metadata.window_count:
         raise HTTPException(422, "Replay index outside validation range")
-    return service.predict(body)
+    if body.placement is None:
+        return service.predict(body)
+    if body.availability is not None:
+        raise HTTPException(422, "Provide placement or availability, not both")
+    plan = optimize(body.placement, request)
+    result = service.predict(ForecastRequest(window_index=body.window_index, availability=plan.availability))
+    return result.model_copy(update={"placement": plan.spec})
 
 
 def csv_export(result: ForecastResponse) -> str:
     document = result.model_dump(mode="json")
+    placement = document.pop("placement")
+    if placement:
+        document.update({f"placement_{k}": v for k, v in placement.items()})
     sensors = document.pop("sensors")
     stream = io.StringIO(newline="")
     writer = None

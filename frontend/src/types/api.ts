@@ -9,6 +9,7 @@ export interface Health {
 }
 
 export interface SystemInfo {
+  placement_ready: boolean
   forecasting_ready: boolean
   api_version: string
   mode: 'metadata_only' | 'historical_replay'

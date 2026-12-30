@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, Field, FiniteFloat, StrictBool
 
 from .config import SENSOR_COUNT
-from .schemas import FrameRequest
+from .schemas import FrameRequest, PlacementSpec
 
 Visibility = Annotated[list[StrictBool], Field(min_length=SENSOR_COUNT, max_length=SENSOR_COUNT)]
 Schedule = Annotated[list[Visibility], Field(min_length=12, max_length=12)]
@@ -74,6 +74,7 @@ class SensorForecast(BaseModel):
 
 
 class ForecastResponse(BaseModel):
+    placement: PlacementSpec | None = None
     dataset: Literal["METR-LA"] = "METR-LA"
     split: Literal["validation"] = "validation"
     window_index: int

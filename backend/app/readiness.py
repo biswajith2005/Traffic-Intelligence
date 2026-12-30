@@ -4,7 +4,7 @@ import io
 import json
 from pathlib import Path
 
-from .config import API_VERSION, MANIFEST, MANIFEST_SHA256, METADATA, VALIDATION
+from .config import API_VERSION, MANIFEST, MANIFEST_SHA256, METADATA, TRAIN, VALIDATION
 from .schemas import ArtifactIssue, Sensor, SensorCatalog, SystemInfo
 
 
@@ -45,7 +45,7 @@ def inspect_artifacts(root: Path) -> tuple[SystemInfo, SensorCatalog | None]:
 
     # Only the trusted manifest supplies paths. No dataset loading or model imports.
     for key, item in manifest["artifacts"].items():
-        if item["kind"] not in {"model", "preprocessing", "source"} and key != VALIDATION:
+        if item["kind"] not in {"model", "preprocessing", "source"} and key not in (TRAIN, VALIDATION):
             continue
         try:
             with (root / key).open("rb") as stream:

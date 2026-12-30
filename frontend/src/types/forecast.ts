@@ -49,6 +49,7 @@ export interface SensorForecast {
 }
 
 export interface ForecastResponse {
+  placement: import('../services/placement').PlacementSpec | null
   window_index: number
   origin: string
   dataset: 'METR-LA'

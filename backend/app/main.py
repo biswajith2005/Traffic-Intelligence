@@ -2,10 +2,11 @@ import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 
-from .config import API_VERSION, ROOT, SCALER, VALIDATION
+from .config import API_VERSION, ROOT, SCALER, TRAIN, VALIDATION
 from .forecast_api import router as forecast_router
+from .placement_api import optimize, router as placement_router
 from .readiness import inspect_artifacts
 from .schemas import ArtifactIssue, FrameRequest, Health, ReplayFrame, ReplayMetadata, SensorCatalog, SystemInfo
 
@@ -17,6 +18,7 @@ def create_app(root: Path = ROOT) -> FastAPI:
         app.state.info, app.state.catalog = info, catalog
         app.state.replay = None
         app.state.forecasting = None
+        app.state.placement = None
         blocked = any(issue.path in (SCALER, VALIDATION) or issue.path.startswith("src/forecasting/")
                       for issue in info.issues)
         if catalog and not blocked:
@@ -27,7 +29,7 @@ def create_app(root: Path = ROOT) -> FastAPI:
             except (ImportError, OSError, ValueError, KeyError):
                 logging.getLogger(__name__).exception("Could not initialize validation replay")
                 info.issues.append(ArtifactIssue(path="replay", reason="unreadable"))
-        if app.state.replay is not None and not info.issues:
+        if app.state.replay is not None and not any(i.path != TRAIN for i in info.issues):
             try:
                 from .forecasting import ForecastService
                 app.state.forecasting = ForecastService(app.state.replay)
@@ -35,10 +37,19 @@ def create_app(root: Path = ROOT) -> FastAPI:
             except Exception:
                 logging.getLogger(__name__).exception("Frozen stack initialization failed")
                 info.issues.append(ArtifactIssue(path="forecasting", reason="unreadable"))
+        if catalog and not info.issues:
+            try:
+                from .placement import PlacementService
+                app.state.placement = PlacementService(root, catalog)
+                info.placement_ready = True
+            except Exception:
+                logging.getLogger(__name__).exception("Placement initialization failed")
+                info.issues.append(ArtifactIssue(path="placement", reason="unreadable"))
         yield
 
     api = FastAPI(title="Traffic Intelligence", version=API_VERSION, lifespan=lifespan)
     api.include_router(forecast_router)
+    api.include_router(placement_router)
 
     @api.get("/api/health")
     def health() -> Health:
@@ -64,11 +75,12 @@ def create_app(root: Path = ROOT) -> FastAPI:
         return replay().metadata
 
     @api.post("/api/replay/frame")
-    def replay_frame(request: FrameRequest) -> ReplayFrame:
+    def replay_frame(body: FrameRequest, request: Request) -> ReplayFrame:
         engine = replay()
-        if request.window_index >= engine.metadata.window_count:
+        if body.window_index >= engine.metadata.window_count:
             raise HTTPException(422, "Replay index outside validation range")
-        return engine.frame(request.window_index)
+        availability = optimize(body.placement, request).availability if body.placement else None
+        return engine.frame(body.window_index, availability)
 
     return api
 

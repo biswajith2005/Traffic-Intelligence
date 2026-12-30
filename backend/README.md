@@ -1,7 +1,7 @@
 # Traffic Intelligence historical replay and forecasting API
 
-Phase 3 adds frozen forecasts to historical METR-LA validation replay. The browser controls playback.
-The application provides no live feed, video processing, optimization or training.
+Phase 4 connects simulated camera placement to frozen forecasts on historical METR-LA
+validation replay. The browser controls playback. There is no live feed or training service.
 
 ## Local setup
 
@@ -45,10 +45,11 @@ Keep `VITE_API_BASE_URL` unset for the built-in Vite development proxy. In produ
 | `/api/system` | API version, freeze baseline, verified file count and issues. The video table and simulated corridor flags check file presence only. |
 | `/api/sensors` | Canonical indices, string IDs, latitude and longitude in dataset order. An unverifiable catalog returns HTTP 503. |
 | `/api/replay/metadata` | Dataset clock, 207 ordered IDs, history length, five-minute interval and 3,411 available origins. |
+| `/api/placement/candidates` | Canonical simulated sites, coordinates, training weights, valid training counts and first-year unit costs. |
 
 At startup the service checks the trusted [freeze manifest](../configs/forecasting/model_freeze.json)
 against the digest in the [freeze report](../docs/forecasting_model_freeze.md). It hashes 24 model files,
-43 forecasting sources, three preprocessing files including the coordinates, and the validation archive
+43 forecasting sources, three preprocessing files including the coordinates, and the training and validation archives
 as bytes. Verified metadata, sequence code, fitted scaler and validation archive enable replay.
 Restart after restoring files. The wider 234-file research audit is a separate check.
 
@@ -59,7 +60,7 @@ Historical replay requires the API and never substitutes saved research results.
 
 ## Replay contract
 
-Send a JSON object such as `{"window_index": 0}` to `POST /api/replay/frame`. The only field is a
+Send a JSON object such as `{"window_index": 0}` to `POST /api/replay/frame`. The required field is a
 zero-based integer from 0 to 3410. Invalid requests return HTTP 422. Both replay routes return HTTP
 503 if the validation source is unavailable. The server accepts no client-selected files or splits.
 
@@ -79,7 +80,60 @@ the last successful timestamp and readings with an explicit retry message.
 
 Map dots and cluster arcs in replay represent genuine observation availability. The directory,
 tooltips and inspector show the selected origin in mph, rounded to two decimals, or Unavailable.
-Saved metrics returns to the separate simulation snapshot.
+An optional placement hides unselected inputs. Saved metrics returns to the separate simulation snapshot.
+
+## Simulated placement
+
+Open [Camera Placement](http://localhost:5173/placement) and preview a budget and algorithm.
+**Apply & forecast** uses the current validation origin. The applied plan follows navigation
+to Historical replay, Traffic Forecasting and Early Warning Centre, including frame changes
+and prediction downloads. Edit placement to change or clear it. Reloading resets the browser
+session. Preview changes alone never trigger predictions. The saved benchmark masks stay separate.
+
+Each METR-LA ID is both the simulated site ID and its only covered sensor. The point adapter
+supplies an identity matrix to Member 3's existing selectors without importing the corridor
+configuration or assuming camera visibility, road geometry or a video link. Each site costs
+80 installation units and 20 maintenance units for one year. These illustrative values give
+every strategy the same number of sites and carry no currency or market pricing claim.
+
+At startup the backend uses the verified training archive and frozen training free-flow
+references. The original severity function labels genuine positive observations only.
+For each sensor, importance equals (0.5 × Medium count + High count) / valid count.
+The restored archive has 23,990 training rows and 4,611,750 valid readings. Site coverage
+is selected count / 207. Weighted coverage is selected importance / total importance.
+It measures how much historically congested activity the selected sites represent under
+this weighting. It cannot establish forecast accuracy, warning reliability or deployment value.
+
+| Algorithm | Selection order |
+| --- | --- |
+| `greedy` | Member 3's marginal weighted gain per cost, equivalent here to descending importance. |
+| `uniform` | Nearest to centroid first, then farthest from the nearest chosen site. Uses local equirectangular kilometres centred at the mean latitude and longitude. |
+| `random` | Seeded permutation, default seed 42. One realization per seed. |
+
+All three use the original functions in `src/optimize_camera_placement.py`. With identical
+costs, disjoint sensors and positive weights, each choice remains affordable until fewer
+than 100 units remain. A full ordering can therefore be truncated to min(207, floor(budget / 100)).
+Greedy and spatial rankings are cached. Revisit this shortcut if costs or coverage change.
+
+Check `placement_ready` on `/api/system`. The API accepts integer simulated budgets from 0
+through 2,147,483,647 and optional unsigned 32-bit seeds. The UI stops at 20,700 units.
+
+```powershell
+$plan = @{ algorithm = 'greedy'; budget = 5200; seed = 42 }
+$api = 'http://127.0.0.1:8000/api'
+Invoke-RestMethod -Method Post -Uri "$api/placement/optimize" -ContentType application/json -Body ($plan | ConvertTo-Json)
+$frame = @{ window_index = 0; placement = $plan } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri "$api/forecast" -ContentType application/json -Body $frame
+```
+
+Optimization returns all three cost and coverage summaries, canonical selected IDs and a
+207-element Boolean mask. True enables a site's original observations for all 12 history
+steps. False hides the entire history. The server resolves the same spec for replay,
+forecast and exports. A caller cannot supply both placement and custom availability.
+Replay exposes the intersection with genuine observations. Forecasting passes the genuine
+mask and external mask separately to FrozenStack and retains 207 outputs at every horizon.
+Zero budget or no usable network history triggers the existing outage fallback. The
+forecast JSON includes the applied spec and CSV repeats its fields on every prediction.
 
 ## Frozen forecast contract
 
@@ -106,10 +160,9 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/forecast -ContentT
 
 The optional `availability` field is an array of 207 strict Booleans or a time-varying array
 of shape 12 × 207 in history order. True permits genuine readings and false hides them.
-Omitting the field enables all sensors. The public forecast request selects a historical window.
-It cannot provide speeds, labels, split names or future values. The standalone replay endpoint
-still supplies the original history. Masks simulate inference conditions and do not restrict access
-to the underlying research dataset.
+Omitting both availability and placement enables all sensors. The public forecast request selects
+a historical window. It cannot provide speeds, labels, split names or future values. Replay without
+a plan still supplies the original history. Simulated masks are independent of dataset access control.
 
 Inputs come directly from the historical mph and genuine mask slices used in replay. The model
 handles scaling, masking and generation of target timestamps. The output contract separates

@@ -31,9 +31,11 @@ export function NetworkMap({ sites, toolbar, onInspect, activeId }: Props) {
   const [temporary, setTemporary] = useState(false)
   const [expanded, expand] = useState(false)
   const [filters, change] = useState(initial)
-  const [layer, setLayer] = useState<Layer>(activeId ? 'congestion' : 'availability')
+  const planning = !!sites[0]?.placement && !sites[0].observation
+  const defaultLayer = planning ? 'placement' : activeId ? 'congestion' : 'availability'
+  const [layer, setLayer] = useState<Layer>(defaultLayer)
   const current = sites.find(s => s.id === selected)
-  const shown = sites.filter(s => (hasInput(s) ? filters.enabled : filters.hidden) &&
+  const shown = sites.filter(s => ((layer === 'placement' ? s.enabled : hasInput(s)) ? filters.enabled : filters.hidden) &&
     (!filters.savedOnly || saved.includes(s.id)))
   const offline = status === 'unsupported' || status === 'tiles-unavailable'
 
@@ -89,7 +91,7 @@ export function NetworkMap({ sites, toolbar, onInspect, activeId }: Props) {
   function reset(clear = false) {
     setPanel(undefined)
     select(undefined)
-    if (clear) { change(initial); setLayer(activeId ? 'congestion' : 'availability') }
+    if (clear) { change(initial); setLayer(defaultLayer) }
     if (map) fit(map, sites)
   }
 
@@ -141,7 +143,7 @@ export function NetworkMap({ sites, toolbar, onInspect, activeId }: Props) {
       else if (expanded) toggleFullscreen()
     }}>
     <div className="atlas-top">
-      <div><h2>{activeId ? 'Forecast map' : sites[0]?.observation ? 'Historical replay' : 'Sensor network'}</h2>
+      <div><h2>{planning ? 'Candidate map' : activeId ? 'Forecast map' : sites[0]?.observation ? 'Historical replay' : 'Sensor network'}</h2>
         <p>METR-LA · {sites.length} traffic sensors</p></div>
       <MapControls expanded={expanded} expand={toggleFullscreen}
         browse={() => { setNearby([]); setPanel('search') }}

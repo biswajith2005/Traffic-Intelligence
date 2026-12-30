@@ -41,6 +41,7 @@ class SystemInfo(BaseModel):
     video_features_present: bool
     simulated_network_present: bool
     forecasting_ready: bool = False
+    placement_ready: bool = False
 
     def health(self) -> Health:
         return Health(status="degraded" if self.issues else "ok",
@@ -61,9 +62,50 @@ class ReplayMetadata(BaseModel):
     sensor_ids: list[str] = Field(min_length=SENSOR_COUNT, max_length=SENSOR_COUNT)
 
 
+Algorithm = Literal["greedy", "uniform", "random"]
+
+
+class PlacementSpec(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    budget: int = Field(ge=0, le=2**31 - 1, strict=True)
+    algorithm: Algorithm
+    seed: int = Field(default=42, ge=0, le=2**32 - 1, strict=True)
+
+
+class Candidate(Sensor):
+    training_observations: int = Field(gt=0)
+    importance: float = Field(ge=0, le=1)
+
+
+class Candidates(BaseModel):
+    costs: Literal["simulated_first_year_units"] = "simulated_first_year_units"
+    installation: int
+    maintenance: int
+    candidates: list[Candidate] = Field(min_length=SENSOR_COUNT, max_length=SENSOR_COUNT)
+
+
+class PlacementMetrics(BaseModel):
+    algorithm: Algorithm
+    count: int
+    installation: int
+    maintenance: int
+    total: int
+    remaining: int = Field(ge=0)
+    coverage: float = Field(ge=0, le=1)
+    weighted_coverage: float = Field(ge=0, le=1)
+
+
+class PlacementPlan(BaseModel):
+    spec: PlacementSpec
+    selected_ids: list[str]
+    availability: list[bool] = Field(min_length=SENSOR_COUNT, max_length=SENSOR_COUNT)
+    comparison: list[PlacementMetrics]
+
+
 class FrameRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     window_index: int = Field(ge=0, strict=True)
+    placement: PlacementSpec | None = None
 
 
 Speed = Annotated[float, Field(gt=0, allow_inf_nan=False)]

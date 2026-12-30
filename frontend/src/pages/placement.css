@@ -1,0 +1,51 @@
+.placement-page {
+  display:grid;
+  grid-template-columns:clamp(320px,26vw,380px) minmax(0,1fr);
+  gap:16px;
+}
+.placement-page .atlas:not([data-expanded=true]) { min-height:500px; }
+.placement-page .plan-editor { display:flex; flex-direction:column; gap:10px; padding:22px; }
+.plan-editor h2 { font-size:17px; }
+.plan-editor input[type=number], .plan-editor select {
+  background:var(--glass); border:1px solid var(--color-line); border-radius:var(--radius-control);
+  padding:8px 10px; min-height:40px;
+}
+.plan-editor input[type=number] { font:16px var(--font-mono); width:102px; }
+.plan-editor input[type=range] { width:100%; accent-color:var(--color-forecast); height:24px; cursor:pointer; }
+.plan-scale, .placement-page p, .plan-count small { color:var(--color-muted); font-size:12px; line-height:1.6; }
+.plan-scale { margin-top:-10px; font-family:var(--font-mono); }
+.plan-editor label { font-weight:650; margin-top:6px; }
+.plan-editor select { display:block; width:100%; margin-top:6px; cursor:pointer; }
+.plan-count {
+  display:flex; justify-content:space-between; gap:10px;
+  padding-top:14px; margin-top:4px; border-top:1px solid var(--color-line);
+}
+.plan-count strong { display:block; font:26px var(--font-mono); letter-spacing:-.05em; }
+.plan-count strong span { font-size:14px; letter-spacing:0; color:var(--color-muted); }
+.plan-editor dl { display:grid; grid-template-columns:1fr auto; gap:7px; font-size:13px; margin:14px 0; }
+.plan-editor dd { font-family:var(--font-mono); text-align:right; }
+.plan-editor > button { margin-top:auto; min-height:44px; justify-content:center; }
+.active-plan { text-align:center; }
+.active-plan button { font-size:12px; color:var(--color-forecast); text-decoration:underline; }
+.placement-page .plan-comparison {
+  grid-column:1/-1; display:grid; grid-template-columns:minmax(230px, 1fr) 2fr;
+  align-items:center; gap:32px; padding:20px 24px;
+}
+.plan-comparison p { margin-top:5px; max-width:44ch; }
+.plan-bars { display:grid; gap:12px; }
+.plan-bars > div { display:grid; align-items:center; grid-template-columns:134px 1fr 62px; gap:12px; font-size:13px; }
+.plan-bars code { text-align:right; }
+.plan-bars > div > div { height:9px; border-radius:3px; background:var(--color-line); }
+.plan-bars > div > div > div { height:100%; background:#848d94; border-radius:inherit; }
+.plan-bars [data-active=true] { font-weight:750; color:var(--color-forecast); }
+.plan-bars [data-active=true] > div > div { background:currentColor; }
+.plan-note { grid-column:1/-1; margin:0 6px; }
+@media (max-width:980px) {
+  .placement-page, .placement-page .plan-comparison { grid-template-columns:minmax(0,1fr); gap:14px; }
+  .plan-comparison p { max-width:none; }
+}
+@media (max-width:540px) {
+  .placement-page .plan-editor, .placement-page .plan-comparison { padding:16px; }
+  .plan-bars > div { grid-template-columns:117px 1fr 52px; font-size:11px; gap:6px; }
+  .placement-page .atlas-top h2 { font-size:15px; }
+}

@@ -12,12 +12,14 @@ export interface Site {
   prediction?: { step: SpeedPrediction; fallback: boolean; warning: WarningStatus }
   congestion?: Congestion
   placement?: Placement
+  importance?: number
 }
 export function hasInput(site: Site) {
   return site.enabled && site.observation?.mph !== null
 }
 
 export function measurement(site: Site) {
+  if (site.placement === 'Unselected') return 'Unselected'
   const mph = site.observation?.mph
   return mph == null ? 'Unavailable' : mph.toFixed(2) + ' mph'
 }

@@ -7,6 +7,7 @@ import { ErrorState, LoadingState } from './components/ui/States'
 import { pages } from './data/navigation'
 import Overview from './pages/Overview'
 import { HistoricalReplay } from './pages/HistoricalReplay'
+import { CameraPlacement } from './pages/CameraPlacement'
 import { SystemInformation } from './pages/SystemInformation'
 import { PlaceholderPage } from './pages/PlaceholderPage'
 import './styles/theme.css'
@@ -21,6 +22,7 @@ createRoot(document.getElementById('root')!).render(
           <Route element={<AppShell />}>
             {pages.map(page => <Route key={page.path} path={page.path}
               element={page.path === '/' ? <Overview /> :
+                page.path === '/placement' ? <CameraPlacement /> :
                 page.path === '/forecasting' || page.path === '/warnings' ?
                   <HistoricalReplay key={page.path} view={page.path === '/warnings' ? 'warnings' : 'forecasting'} /> :
                 page.path === '/system' ? <SystemInformation /> : <PlaceholderPage page={page} />} />)}

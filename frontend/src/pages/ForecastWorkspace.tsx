@@ -4,6 +4,7 @@ import { NetworkMap } from '../components/maps/NetworkMap'
 import type { Site } from '../components/maps/mapTypes'
 import { Panel, SeverityIndicator } from '../components/ui/Display'
 import { downloadForecast } from '../services/forecast'
+import { usePosition } from '../hooks/useReplay'
 import type { ForecastResponse, SensorForecast, WarningStatus } from '../types/forecast'
 import './forecast.css'
 
@@ -17,12 +18,13 @@ const clock = (stamp: string) => stamp.slice(11, 16)
 const score = (value: number | null) => value === null ? '—' : value.toFixed(5)
 
 function ExportButtons({ index }: { index: number }) {
+  const position = usePosition()
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   async function save(format: 'csv' | 'json') {
     setBusy(true)
     setFailed(false)
-    try { await downloadForecast(index, format) }
+    try { await downloadForecast(index, format, position.current.plan?.spec) }
     catch { setFailed(true) }
     finally { setBusy(false) }
   }
@@ -148,7 +150,7 @@ export function ForecastWorkspace(props: Props) {
             {forecast.sensors.map((s, i) => <option key={s.sensor_id} value={i}>{s.sensor_id}</option>)}
           </select>
         </label>
-        <p>{row.observed_mph == null ? (forecast.fallback ? 'Observation unavailable' : 'Current state uncertain · Estimated from visible history') :
+        <p>{row.availability === 'hidden' && 'Unselected · '}{row.observed_mph == null ? (forecast.fallback ? 'Observation unavailable' : 'Current state uncertain · Estimated from visible history') :
           'Observed · ' + row.observed_mph.toFixed(2) + ' mph · ' + row.calibrated.current_state}</p>
         {warnings ? <>
           <WarningDecision row={row} cutoff={forecast.warning_cutoff} />

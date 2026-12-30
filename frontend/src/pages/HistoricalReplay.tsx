@@ -5,6 +5,8 @@ import { Panel } from '../components/ui/Display'
 import { ErrorState, LoadingState } from '../components/ui/States'
 import { useReplay } from '../hooks/useReplay'
 import { useState } from 'react'
+import { Link } from 'react-router'
+import { algorithms } from '../services/placement'
 import { ForecastWorkspace } from './ForecastWorkspace'
 import './replay.css'
 
@@ -31,19 +33,26 @@ export function HistoricalReplay({ view = 'map' }: { view?: 'map' | 'forecasting
   </Panel>
 
   const { metadata, sensors } = catalog
+  const plan = position.current.plan
   const t = metadata.history_steps - 1
   const sites = sensors.map(({ sensor_id, latitude, longitude }, i) => {
     const row = forecast?.sensors[i]
     const step = row?.speeds[lead]
     return {
-      id: sensor_id, lat: latitude, lon: longitude, enabled: true,
+      id: sensor_id, lat: latitude, lon: longitude, enabled: plan?.availability[i] ?? true,
+      placement: plan && (plan.availability[i] ? 'Selected' as const : 'Unselected' as const),
       observation: { timestamp: frame.origin, mph: frame.observation_mask[t][i] ? frame.speeds_mph[t][i] : null },
       prediction: step && row && forecast ? { step, fallback: forecast.fallback, warning: row.raw_warning.warning_status } : undefined,
       congestion: step?.severity === 'High' ? 'Severe' as const : step?.severity,
     }
   })
   const inspect = (id: string) => selectSensor(metadata.sensor_ids.indexOf(id))
-  const controls = <div className="replay-controls" role="group" aria-label="Replay controls">
+  const controls = <>
+    {plan && <div className="plan-strip">
+      <span>Simulated placement · {algorithms[plan.spec.algorithm]} · {plan.selected_ids.length} / 207 selected · {plan.spec.budget.toLocaleString('en-US')} units</span>
+      <Link to="/placement">Edit placement</Link>
+    </div>}
+    <div className="replay-controls" role="group" aria-label="Replay controls">
     <div className="replay-clock">
       <small>Dataset time · 5 min steps</small>
       <time dateTime={frame.origin}>{formatTime(frame.origin)}</time>
@@ -69,7 +78,8 @@ export function HistoricalReplay({ view = 'map' }: { view?: 'map' | 'forecasting
         <span>{metadata.last_origin.slice(0, 10)}</span></div>
     </div>
     {failed && <ErrorState message="Frame unavailable. Showing the last loaded time." retry={retry} />}
-  </div>
+    </div>
+  </>
 
   if (view !== 'map' && forecast) return <ForecastWorkspace
     {...{view, forecast, sites, controls, sensor, lead, selectSensor, selectLead, inspect}} />

@@ -6,6 +6,7 @@ starlette==1.11.2
 annotated-doc==0.0.7
 opentelemetry-api==1.46.2
 click==8.5.1
+networkx==3.7
 
 # ASGI tests
 httpx==0.29.0

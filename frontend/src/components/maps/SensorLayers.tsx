@@ -71,15 +71,15 @@ export function SensorLayers({ map, sites, saved, selected, layer, onPick }: Pro
       const active = members.some(s => s.id === selected)
       const savedHere = members.some(s => saved.includes(s.id))
       const count = members.length
-      const enabled = members.filter(hasInput).length
+      const enabled = members.filter(s => layer === 'placement' ? s.enabled : hasInput(s)).length
       const site = members[0]
       const state = layer === 'congestion' ? site.congestion ?? 'Unknown' :
         layer === 'placement' ? site.placement ?? 'Unknown' : hasInput(site) ? 'Enabled' : 'Hidden'
       const risk = layer === 'congestion'
       const high = members.filter(s => s.congestion === 'Severe').length
       const label = count > 1 ? count + ' sensors · ' +
-        (risk ? high + ' high' : enabled + (site.observation ? ' observed' : ' enabled'))
-        : site.id + ' · ' + (risk ? state : site.observation ? measurement(site) : state)
+        (risk ? high + ' high' : enabled + (layer === 'placement' ? ' selected' : site.observation ? ' observed' : ' enabled'))
+        : site.id + ' · ' + (layer === 'availability' && site.observation ? measurement(site) : state)
       return <button key={site.id} className="geo-point" tabIndex={-1} aria-label={label}
         data-count={count} data-enabled={enabled} data-ids={members.map(s => s.id).join(',')} data-selected={active}
         data-state={count === 1 ? state : 'Group'}

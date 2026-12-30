@@ -36,7 +36,7 @@ export function SensorSearch({ sites, saved, onSelect, close, nearby }: Props) {
       {results.map(site => <button key={site.id} onClick={() => onSelect(site)}>
         <code>{site.id}</code>
         {saved.includes(site.id) && <span><Bookmark size={12} fill="currentColor" />Saved</span>}
-        <span>{site.observation ? measurement(site) : site.enabled ? 'Enabled' : 'Hidden'}</span>
+        <span>{site.observation ? measurement(site) : site.placement ?? (site.enabled ? 'Enabled' : 'Hidden')}</span>
       </button>)}
       {!results.length && <p role="status">No matching sensors</p>}
     </div>

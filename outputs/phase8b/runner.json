@@ -1,0 +1,17 @@
+{
+  "design": "402daf99fa67fd8b4c9a6c0ee25bcd6ef6bd7f36698e9ac6aa3a28d93f0b0833",
+  "files": {
+    "backend/app/config.py": "d355dbf116bef275f939e1a109c4b81e9efcf00c046784422d5c5ede16cfecb3",
+    "backend/app/readiness.py": "d3c89455eb8b5785bfb808a2fa8c60ffa4b705bd6c2e9380c31a6e6d00266660",
+    "tests/phase8b/test_runner.py": "a52c68d6689a0850fdb3553e2421bd478c1aced709d217197c3068af596589af",
+    "tools/phase8b/__main__.py": "d0f0de257fabea2ccc1b0c80c8a4a0a4e54e4fe1295f464685311a37245e5dd3",
+    "tools/phase8b/benchmark.py": "a4e9d7a67ae4d81b1ce8a38ab6dcfb8ed9d43d88175f8f7f9b5384e979861d83",
+    "tools/phase8b/predict.py": "6bcea6cf43065381b7ab2df14bd743de2537aefa551abf17dc4a1911840b7325",
+    "tools/phase8b/protocol.py": "6df180d2432a8761bf2bbd172bfed07ae3e422ff96f3fc7c94c5826cc9cb04fe",
+    "tools/phase8b/reports.py": "ff276165fa38f7cb820f64befd3a79b94167d0cc198437469b308f73607e5779",
+    "tools/phase8b/run.py": "a2d1542b399ee7320b705a3495677416667b78e9a124556a2489b598d12844f1",
+    "tools/phase8b/scoring.py": "a6d804e9f32da7d250f265adc44e0f830d9ebb39c6bf76a902e5d90ba781f17f",
+    "tools/verify_phase8a.py": "6e9b5353129c984ec4cba12f004c37dc37e3f945d7ea0cd6730177118be0f831"
+  },
+  "sha256": "dad4b225353e867c40449ea163e12d25acd03ad04c0bd7561d2ebc64ebebf13d"
+}

@@ -2,8 +2,9 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowRight, FlaskConical } from 'lucide-react'
 import { Button } from '../components/ui/Controls'
 import { Panel } from '../components/ui/Display'
-import { usePosition } from '../hooks/useReplay'
-import { failures, pollJob, startExperiment, type Experiment, type Failure, type Job } from '../services/robustness'
+import { remember, usePosition } from '../hooks/workspace'
+import { failures, scenarios, pollJob, startExperiment, type Experiment, type Failure, type Job } from '../services/robustness'
+import { Link } from 'react-router'
 import { LabReport } from './LabReport'
 import './lab.css'
 
@@ -61,7 +62,7 @@ export function RobustnessLab() {
         burst_pct:spec.scenarios.includes('intermittent') ? spec.burst_pct : 4,
         burst_steps:spec.scenarios.includes('intermittent') ? spec.burst_steps : 8 }
       const next = await startExperiment(experiment)
-      position.current.lab = { id:next.id, experiment }
+      remember(position, { lab: { id:next.id, experiment } })
       setJob(next)
       setId(next.id)
     } catch (reason) {
@@ -80,12 +81,14 @@ export function RobustnessLab() {
       <form onSubmit={submit}>
         <fieldset disabled={busy}>
           <div className="row spread"><h2>Experiment setup</h2>
-            {id && <button type="button" onClick={() => setSpec({ ...spec,
+            <button type="button" onClick={() => setSpec({ ...spec,
               budget:position.current.plan?.spec.budget ?? 5200, start:position.current.index,
               windows:Math.min(spec.windows || 12, 3411 - position.current.index),
-            })}>Use replay settings</button>}
+            })}>Use replay settings</button>
           </div>
           <p>Compare all three placements on identical METR-LA validation origins. Your applied plan stays unchanged.</p>
+          {position.current.failure && <p>Replay · {scenarios[position.current.failure.scenario]} · Seed {position.current.plan?.spec.seed}.
+            Use replay settings copies the current budget and start index. Choose the experiment scenarios below.</p>}
           <div className="lab-fields">
             {number('budget', 'Budget · units', 0, 20700)}
             <label>Seeds<input value={seedText} onChange={e => setSeedText(e.target.value)} required /></label>
@@ -124,6 +127,7 @@ export function RobustnessLab() {
           <Panel className="lab-intro">
             <FlaskConical size={29} />
             <h2>Compare network resilience</h2>
+            <Link className="flow-link" to="/analytics?study=failures">Explore saved validation runs →</Link>
             <p>Run a paired simulation to see how losing camera inputs affects forecasts, warning lead time and recovery estimates.</p>
             <ol>
               <li>Greedy cost-benefit <span>Training congestion weights</span></li>

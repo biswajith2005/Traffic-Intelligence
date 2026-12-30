@@ -6,7 +6,7 @@ const p = await browser.newPage({ viewport:{width:1440,height:930} })
 p.setDefaultTimeout(5000)
 p.on('console', m=> { if (['warning','error'].includes(m.type())) console.log(m.text().slice(0,160)) })
 p.on('pageerror', e=>console.log(e.message))
-const go=async path=>{await p.goto('http://localhost:5173'+path);await p.waitForSelector('main h2');if(path==='/')await p.waitForSelector('.geo-point');await p.evaluate(()=>document.fonts.ready)}
+const go=async path=>{await p.goto('http://localhost:5173'+path);await p.waitForSelector('main h2');if(path==='/analytics')await p.waitForSelector('.geo-point');await p.evaluate(()=>document.fonts.ready)}
 const snap=async name=>{await p.waitForTimeout(500);await p.screenshot({path:'screenshots/'+name+'.png',fullPage:name!=='mobile-navigation'})}
 const by = s => p.locator(s)
 const wait = ms => p.waitForTimeout(ms)
@@ -22,7 +22,7 @@ await p.addInitScript(() => {
     for (const e of list.getEntries()) if (!e.hadRecentInput) window.shifts += e.value
   }).observe({ type: 'layout-shift', buffered: true })
 })
-await go('/')
+await go('/analytics')
 assert.equal(await by('aside nav a').count(),9)
 for (const width of [1280,1440,1920,360]) {
   await p.setViewportSize({width,height:850})
@@ -43,7 +43,7 @@ for (const width of [1280,1440,1920,360]) {
 await p.setViewportSize({width:1440,height:930})
 await wait(600)
 console.log('Route CLS excluding recent input',await p.evaluate(()=>window.shifts))
-await go('/')
+await go('/analytics')
 await p.waitForSelector('.atlas:not([data-status="loading"])',{timeout:50000})
 await snap('desktop-expanded')
 await click('.snapshot')
@@ -165,7 +165,7 @@ await snap('mobile-gallery')
 await click('.menu-btn')
 await overflow()
 await key('Escape')
-await go('/')
+await go('/analytics')
 await snap('mobile-overview')
 await click('.scenario label:last-child')
 await p.getByText('Historical fallback').waitFor()

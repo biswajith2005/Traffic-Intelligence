@@ -8,6 +8,7 @@ export interface Site {
   lat: number
   lon: number
   enabled: boolean
+  failed?: boolean
   observation?: { timestamp: string; mph: number | null }
   prediction?: { step: SpeedPrediction; fallback: boolean; warning: WarningStatus }
   congestion?: Congestion
@@ -20,6 +21,7 @@ export function hasInput(site: Site) {
 
 export function measurement(site: Site) {
   if (site.placement === 'Unselected') return 'Unselected'
+  if (site.failed) return 'Simulated failure'
   const mph = site.observation?.mph
   return mph == null ? 'Unavailable' : mph.toFixed(2) + ' mph'
 }

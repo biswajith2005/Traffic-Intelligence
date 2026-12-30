@@ -10,9 +10,9 @@ import { HistoricalReplay } from './pages/HistoricalReplay'
 import { CameraPlacement } from './pages/CameraPlacement'
 import { RobustnessLab } from './pages/RobustnessLab'
 import { SystemInformation } from './pages/SystemInformation'
-import { PlaceholderPage } from './pages/PlaceholderPage'
 import './styles/theme.css'
 
+const Analytics = lazy(() => import('./pages/ResearchAnalytics'))
 const Gallery = import.meta.env.DEV ? lazy(() => import('./pages/DesignSystem')) : null
 const Monitoring = lazy(() => import('./pages/TrafficMonitoring'))
 
@@ -29,7 +29,7 @@ createRoot(document.getElementById('root')!).render(
                 page.path === '/robustness' ? <RobustnessLab /> :
                 page.path === '/forecasting' || page.path === '/warnings' ?
                   <HistoricalReplay key={page.path} view={page.path === '/warnings' ? 'warnings' : 'forecasting'} /> :
-                page.path === '/system' ? <SystemInformation /> : <PlaceholderPage page={page} />} />)}
+                page.path === '/system' ? <SystemInformation /> : <Suspense fallback={<LoadingState />}><Analytics /></Suspense>} />)}
             {import.meta.env.DEV && Gallery && <Route path="/design-system"
               element={<Suspense fallback={<LoadingState />}><Gallery /></Suspense>} />}
             <Route path="*" element={<>

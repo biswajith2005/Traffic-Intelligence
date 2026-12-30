@@ -6,7 +6,7 @@ import type { Site } from '../components/maps/mapTypes'
 import { Button } from '../components/ui/Controls'
 import { Panel } from '../components/ui/Display'
 import { ErrorState, LoadingState } from '../components/ui/States'
-import { usePosition } from '../hooks/useReplay'
+import { remember, usePosition } from '../hooks/workspace'
 import { algorithms, getCandidates, optimize, type Algorithm, type Candidates, type PlacementPlan } from '../services/placement'
 import './placement.css'
 
@@ -15,7 +15,7 @@ const share = (n: number) => (100 * n).toFixed(2) + '%'
 const notes = {
   greedy: 'Prioritizes training congestion weight per unit spent.',
   uniform: 'Starts near the centre, then spreads sites by distance.',
-  random: 'Packs sites in a repeatable random order using seed 42.',
+  random: 'Packs sites in a repeatable random order using the displayed seed.',
 }
 
 function Comparison({ plan }: { plan: PlacementPlan }) {
@@ -38,6 +38,7 @@ export function CameraPlacement() {
   const position = usePosition()
   const navigate = useNavigate()
   const applied = position.current.plan
+  const seed = applied?.spec.seed ?? 42
   const [algorithm, choose] = useState<Algorithm>(applied?.spec.algorithm ?? 'greedy')
   const [amount, setAmount] = useState(String(applied?.spec.budget ?? 5200))
   const [data, setData] = useState<Candidates>()
@@ -60,7 +61,7 @@ export function CameraPlacement() {
           const catalog = await getCandidates(signal)
           if (!controller.signal.aborted) setData(catalog)
         } else if (valid) {
-          const result = await optimize({ budget, algorithm, seed: 42 }, data, signal)
+          const result = await optimize({ budget, algorithm, seed }, data, signal)
           if (!controller.signal.aborted) setPlan(result)
         }
       } catch {
@@ -68,10 +69,13 @@ export function CameraPlacement() {
       }
     }, data ? 180 : 0)
     return () => { controller.abort(); clearTimeout(timer) }
-  }, [data, valid, algorithm, budget, attempt])
+  }, [data, valid, algorithm, budget, attempt, seed])
 
   function apply(selection?: PlacementPlan) {
-    position.current.plan = selection
+    const deployment = selection && {
+      spec: selection.spec, selected_ids: selection.selected_ids, availability: selection.availability,
+    }
+    remember(position, { plan: deployment, failure: undefined })
     navigate('/forecasting')
   }
 
@@ -100,7 +104,8 @@ export function CameraPlacement() {
           {Object.entries(algorithms).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select>
       </label>
-      <p>{notes[algorithm]}</p>
+      <p>{notes[algorithm]} · Seed {seed}</p>
+      {position.current.failure && <p>Applying a new plan clears the current failure schedule.</p>}
       <div role="status">
         <div className="plan-count">
           <div><small>Sites selected</small><strong>{summary.count}<span> / {sites.length}</span></strong></div>
@@ -122,7 +127,7 @@ export function CameraPlacement() {
         <button onClick={() => apply()}>Clear plan and restore all inputs</button>
       </div>}
     </Panel>
-    <NetworkMap sites={sites} />
+    <NetworkMap sites={sites} onInspect={id => remember(position, {sensor: sites.findIndex(s => s.id === id)})} />
     <Comparison plan={plan} />
     <p className="plan-note">Simulation only · One candidate per METR-LA sensor. Costs are illustrative.
       Valid training readings contribute 0 for Low, ½ for Medium and 1 for High, averaged per site.

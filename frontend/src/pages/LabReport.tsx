@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router'
+import { deploymentFor, remember, usePosition } from '../hooks/workspace'
 import { Download } from 'lucide-react'
 import { Panel } from '../components/ui/Display'
 import { algorithms, type Algorithm } from '../services/placement'
@@ -27,20 +29,34 @@ function describe(rows: Score[], key: Metric) {
   return format(mean) + (n > 1 ? ' ± ' + format(sd) : '') + (n < rows.length ? ' (' + n + ')' : '')
 }
 
-function Schedule({ report, runs }: { report: Report; runs: Run[] }) {
-  const [method, setMethod] = useState<Algorithm>('greedy')
+function Schedule({ report, runs, resultSeed }: { report: Report; runs: Run[]; resultSeed: string }) {
+  const position = usePosition()
+  const navigate = useNavigate()
+  const [error, setError] = useState(false)
+  const plan = position.current.plan
+  const [method, setMethod] = useState<Algorithm>(plan?.spec.algorithm ?? 'greedy')
   const [step, setStep] = useState(11)
-  const [seed, setSeed] = useState(report.experiment.seeds[0])
+  const [previewSeed, setSeed] = useState(plan && report.experiment.seeds.includes(plan.spec.seed) ? plan.spec.seed : report.experiment.seeds[0])
+  const seed = resultSeed === 'all' ? previewSeed : Number(resultSeed)
   const run = runs.find(r => r.algorithm === method && r.seed === seed)!
   const bits = run.online_bits[step]
   const failed = report.sensor_ids.filter((id, i) => bits[i] === '0' && run.selected_ids.includes(id))
   const date = new Date(Date.parse(report.first_history + 'Z') + step * 300000)
   return <Panel className="lab-schedule">
-    <h2>Availability schedule</h2>
+    <div className="row spread"><h2>Availability schedule</h2>
+      <button className="flow-link" onClick={() => {
+        try {
+          remember(position, deploymentFor(report, run, step))
+          navigate('/')
+        } catch { setError(true) }
+      }}>Replay this run →</button>
+    </div>
+    {error && <p role="alert">This schedule does not match the validation network.</p>}
+    <p>{scenarios[run.scenario]} · Apply this deployment to replay, forecasts and warnings. Playback starts at the chosen origin or, for history steps, the first origin.</p>
     <div className="lab-filters">
       <select aria-label="Schedule placement" value={method} onChange={e => setMethod(e.target.value as Algorithm)}>
         {methods.map(m => <option key={m} value={m}>{algorithms[m]}</option>)}</select>
-      <select aria-label="Schedule seed" value={seed} onChange={e => setSeed(Number(e.target.value))}>
+      <select aria-label="Schedule seed" disabled={resultSeed !== 'all'} value={seed} onChange={e => setSeed(Number(e.target.value))}>
         {report.experiment.seeds.map(n => <option key={n} value={n}>Seed {n}</option>)}</select>
     </div>
     <p>{stamp(date.toISOString())} · {step < 11 ? 'Input history' : 'Origin ' + (step - 10)} · {run.selected_ids.length - failed.length} online · {failed.length} failed · {207 - run.selected_ids.length} unselected</p>
@@ -51,9 +67,10 @@ function Schedule({ report, runs }: { report: Report; runs: Run[] }) {
   </Panel>
 }
 
-export function LabReport({ id, report }: { id: string; report: Report }) {
+export function LabReport({ id, report }: { id?: string; report: Report }) {
   const spec = report.experiment
-  const [scenario, setScenario] = useState<Scenario>(spec.scenarios[0])
+  const active = usePosition().current.failure?.scenario
+  const [scenario, setScenario] = useState<Scenario>(active && (active === 'intact' || spec.scenarios.includes(active)) ? active : spec.scenarios[0])
   const [group, setGroup] = useState<Group>('overall')
   const [seed, setSeed] = useState('all')
   const [failed, setFailed] = useState(false)
@@ -72,14 +89,15 @@ export function LabReport({ id, report }: { id: string; report: Report }) {
   const max = Math.max(1, ...bars.flatMap(b => [b.current ?? 0, b.base ?? 0]))
   async function save(format: 'csv' | 'json') {
     setFailed(false)
+    if (!id) return
     try { await exportExperiment(id, format) } catch { setFailed(true) }
   }
   return <>
     <Panel className="lab-results">
       <div className="row spread">
         <h2>Validation comparison</h2>
-        <div className="exports">{(['csv','json'] as const).map(kind =>
-          <button key={kind} onClick={() => save(kind)}><Download size={14} />{kind.toUpperCase()}</button>)}</div>
+        {id && <div className="exports">{(['csv','json'] as const).map(kind =>
+          <button key={kind} onClick={() => save(kind)}><Download size={14} />{kind.toUpperCase()}</button>)}</div>}
       </div>
       {failed && <p role="alert">Export unavailable. Check whether the job has expired.</p>}
       <p>{stamp(report.first_origin)} – {stamp(report.last_origin)} · {spec.windows} origins · {spec.budget.toLocaleString('en-US')} units · {runs[0].selected_ids.length} deployed · {report.runs.length} runs</p>
@@ -103,6 +121,7 @@ export function LabReport({ id, report }: { id: string; report: Report }) {
         </div>)}</div>
       <p>Across seeds, values show the mean ± sample SD. Parentheses give contributing seeds when incomplete. A dash means no evaluable sample.</p>
       <p>Visible means selected and online at the origin. Readings may still be missing. Hidden includes failed and unselected sites. Group membership varies across runs.</p>
+      <p className="scroll-help">Scroll the table sideways to compare all three algorithms.</p>
       <div className="lab-scroll" tabIndex={0} role="region" aria-label="Comparison metrics">
         <table><thead><tr><th>Metric</th><th>Greedy</th><th>Uniform</th><th>Random</th></tr></thead>
           {Object.entries(sections).map(([title, keys]) => <tbody key={title}>
@@ -114,6 +133,6 @@ export function LabReport({ id, report }: { id: string; report: Report }) {
       </div>
       <p>Six horizons pooled. Missed onsets include abstentions. Episode lead uses the earliest valid alert per bounded episode. Duration errors use completed recoveries only.</p>
     </Panel>
-    <Schedule report={report} runs={runs} />
+    <Schedule report={report} runs={runs} resultSeed={seed} />
   </>
 }

@@ -55,5 +55,15 @@ export async function verifyLab(page) {
     }
   }
   await page.setViewportSize({width:1440,height:960})
+  await controls('Result scenario').selectOption('fixed100')
+  await button('Replay this run →').click()
+  await page.getByText(/No visible history/).waitFor()
+  await page.reload()
+  await page.getByText(/No visible history/).waitFor()
+  assert.equal(await page.getByLabel('Replay timeline').getAttribute('max'), '3')
+  assert.match(await page.locator('.summary dd').last().textContent(),/—/)
+  await lab.click()
+  await page.locator('.lab-results').waitFor()
+  assert.equal(await controls('Result scenario').inputValue(),'fixed100')
   console.log('PASS robustness controls, outage, schedules, exports, job restoration and four widths')
 }

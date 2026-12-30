@@ -4,7 +4,8 @@ import { NetworkMap } from '../components/maps/NetworkMap'
 import type { Site } from '../components/maps/mapTypes'
 import { Panel, SeverityIndicator } from '../components/ui/Display'
 import { downloadForecast } from '../services/forecast'
-import { usePosition } from '../hooks/useReplay'
+import { availabilityAt, usePosition } from '../hooks/workspace'
+import { Link } from 'react-router'
 import type { ForecastResponse, SensorForecast, WarningStatus } from '../types/forecast'
 import './forecast.css'
 
@@ -24,7 +25,7 @@ function ExportButtons({ index }: { index: number }) {
   async function save(format: 'csv' | 'json') {
     setBusy(true)
     setFailed(false)
-    try { await downloadForecast(index, format, position.current.plan?.spec) }
+    try { await downloadForecast(index, format, position.current.plan?.spec, availabilityAt(index, position.current.failure)) }
     catch { setFailed(true) }
     finally { setBusy(false) }
   }
@@ -150,7 +151,7 @@ export function ForecastWorkspace(props: Props) {
             {forecast.sensors.map((s, i) => <option key={s.sensor_id} value={i}>{s.sensor_id}</option>)}
           </select>
         </label>
-        <p>{row.availability === 'hidden' && 'Unselected · '}{row.observed_mph == null ? (forecast.fallback ? 'Observation unavailable' : 'Current state uncertain · Estimated from visible history') :
+        <p>{row.availability === 'hidden' && (sites[sensor].failed ? 'Simulated failure · ' : 'Unselected · ')}{row.observed_mph == null ? (forecast.fallback ? 'Observation unavailable' : 'Current state uncertain · Estimated from visible history') :
           'Observed · ' + row.observed_mph.toFixed(2) + ' mph · ' + row.calibrated.current_state}</p>
         {warnings ? <>
           <WarningDecision row={row} cutoff={forecast.warning_cutoff} />
@@ -168,6 +169,9 @@ export function ForecastWorkspace(props: Props) {
           {row.speeds.some(s => s.clipped_for_severity) && <p>Negative model speeds are shown as returned. Severity uses a zero floor.</p>}
           <WarningDecision row={row} cutoff={forecast.warning_cutoff} />
         </>}
+        <Link className="flow-link" to={warnings ? '/forecasting' : '/warnings'}>
+          {warnings ? 'Inspect six forecasts' : 'Review warning decisions'} →
+        </Link>
       </Panel>
     </div>
     <Details row={row} />

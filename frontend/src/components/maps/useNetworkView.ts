@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Map as MapLibreMap, StyleSpecification } from 'maplibre-gl'
-import { basemap, blankStyle, fit } from './mapConfig'
+import { basemap, blankStyle, bounds, fit } from './mapConfig'
 import type { Site, ViewStatus } from './mapTypes'
 
 export function useNetworkView(sites: Site[]) {
@@ -42,7 +42,12 @@ export function useNetworkView(sites: Site[]) {
       view.getCanvas().setAttribute('aria-label', 'Sensor map. Use arrow keys to pan and plus or minus to zoom.')
       fit(view, latest.current, 0)
       setMap(view)
-      resize = new ResizeObserver(() => view.resize())
+      resize = new ResizeObserver(() => {
+        const previous = view.getBounds()
+        const showingNetwork = bounds(latest.current).every(corner => previous.contains(corner))
+        view.resize()
+        if (showingNetwork) fit(view, latest.current, 0)
+      })
       resize.observe(container.current)
       view.on('error', () => queueMicrotask(fallback))
       view.on('movestart', () => { view.getContainer().dataset.idle = 'false' })

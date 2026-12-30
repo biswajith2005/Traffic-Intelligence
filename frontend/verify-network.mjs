@@ -22,7 +22,7 @@ console.log('PASS 207 ordered positions, bounds and all five evaluation masks')
 
 const browser = await chromium.launch({ channel:'chrome', headless:true })
 const errors = []
-const url = 'http://localhost:5173/'
+const url = 'http://localhost:5173/analytics'
 function monitor(page) {
   page.setDefaultTimeout(7500)
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })

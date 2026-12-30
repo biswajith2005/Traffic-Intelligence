@@ -3,6 +3,9 @@
   font-size:12px; margin:0 14px 8px; color:var(--color-forecast);
 }
 .plan-strip a { text-decoration:underline; font-weight:700; }
+.flow-link { display:inline-block; font-size:13px; color:var(--color-forecast); font-weight:700; }
+.flow-link:hover { text-decoration:underline; }
+.sensor-focus .flow-link { margin-top:14px; }
 .open-replay {
   display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px;
   border-radius: 10px; color: var(--color-canvas); background: var(--color-accent);

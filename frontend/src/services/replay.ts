@@ -1,7 +1,7 @@
 import type { ReplayFrame, ReplayMetadata } from '../types/api'
 import { requestJson } from './api'
 import { getSensors } from './metadata'
-import type { PlacementPlan } from './placement'
+import type { Deployment } from '../hooks/workspace'
 
 // A fixed reference avoids browser timezone and daylight-saving shifts in dataset-clock math.
 const clock = (timestamp: string) => Date.parse(timestamp + 'Z')
@@ -26,7 +26,7 @@ export async function loadReplay(signal: AbortSignal) {
   return { metadata, sensors }
 }
 
-export async function loadFrame(metadata: ReplayMetadata, index: number, signal: AbortSignal, plan?: PlacementPlan) {
+export async function loadFrame(metadata: ReplayMetadata, index: number, signal: AbortSignal, plan?: Deployment, mask?: boolean[][]) {
   const frame = await requestJson<ReplayFrame>('/replay/frame', {
     method: 'POST', signal, headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ window_index: index, placement: plan?.spec }),
@@ -46,5 +46,11 @@ export async function loadFrame(metadata: ReplayMetadata, index: number, signal:
           row.some((v, i) => typeof mask[i] !== 'boolean' || (plan && !plan.availability[i] && mask[i]) ||
             (mask[i] ? v === null || !Number.isFinite(v) || v <= 0 : v !== null))
       })) throw new Error('Invalid validation frame')
+  mask?.forEach((row, t) => row.forEach((online, i) => {
+    if (!online) {
+      frame.observation_mask[t][i] = false
+      frame.speeds_mph[t][i] = null
+    }
+  }))
   return frame
 }

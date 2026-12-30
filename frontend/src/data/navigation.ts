@@ -3,14 +3,14 @@ import {
 } from 'lucide-react'
 
 export const pages = [
-  { path: '/', title: 'Overview', icon: LayoutDashboard, description: 'Network conditions, forecasts and alerts will appear here.' },
-  { path: '/monitoring', title: 'Traffic Monitoring', icon: Video, description: 'Camera feeds and vehicle counts will appear here.' },
-  { path: '/forecasting', title: 'Traffic Forecasting', icon: TrendingUp, description: 'Speed, severity and duration forecasts will appear here.' },
-  { path: '/warnings', title: 'Early Warning Centre', icon: Bell, description: 'Onset risk and congestion warnings will appear here.' },
-  { path: '/placement', title: 'Camera Placement', icon: MapPin, description: 'Camera candidates, costs and budget constraints will appear here.' },
-  { path: '/robustness', title: 'Robustness Lab', icon: ShieldCheck, description: 'Sensor availability scenarios and coverage comparisons will appear here.' },
-  { path: '/analytics', title: 'Research Analytics', icon: ChartColumn, description: 'Experimental results and model comparisons will appear here.' },
-  { path: '/system', title: 'System Information', icon: Info, description: 'Service details and model versions will appear here.' },
+  { path: '/', title: 'Overview', icon: LayoutDashboard },
+  { path: '/monitoring', title: 'Traffic Monitoring', icon: Video },
+  { path: '/forecasting', title: 'Traffic Forecasting', icon: TrendingUp },
+  { path: '/warnings', title: 'Early Warning Centre', icon: Bell },
+  { path: '/placement', title: 'Camera Placement', icon: MapPin },
+  { path: '/robustness', title: 'Robustness Lab', icon: ShieldCheck },
+  { path: '/analytics', title: 'Research Analytics', icon: ChartColumn },
+  { path: '/system', title: 'System Information', icon: Info },
 ]
 
 export const brand = 'Traffic Intelligence'

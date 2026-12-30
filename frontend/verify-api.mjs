@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { setTimeout as delay } from 'node:timers/promises'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
+import { verifyWorkspace } from './verify-workspace.mjs'
 import { verifyReplay } from './verify-replay.mjs'
 import { verifyForecast } from './verify-forecast.mjs'
 import { verifyPlacement } from './verify-placement.mjs'
@@ -53,7 +54,7 @@ try {
   await page.getByRole('cell', { name: 'Ready', exact: true }).waitFor()
   await page.getByRole('cell', { name: '207', exact: true }).waitFor()
   const requested = page.waitForResponse(r => r.url() === proxy + '/api/sensors' && r.ok())
-  await page.goto(proxy)
+  await page.goto(proxy + '/analytics')
   await requested
   await page.getByText(/Sensor coordinates from API/).waitFor()
   await page.getByRole('button', { name: 'Browse sensors' }).click()
@@ -61,14 +62,17 @@ try {
   assert.equal(await page.locator('.sensor-list button').count(), 207)
   assert.equal(await page.getByText(/Using bundled sensor coordinates/).count(), 0)
   console.log('PASS React system information and sensor directory')
-  if (!process.argv.includes('--vision-only')) {
-    await verifyReplay(page, proxy)
-    await verifyForecast(page, proxy)
-    await verifyPlacement(page, proxy)
-    await verifyLab(page)
+  if (!process.argv.includes('--workspace-only')) {
+    if (!process.argv.includes('--vision-only')) {
+      await verifyReplay(page, proxy)
+      await verifyForecast(page, proxy)
+      await verifyPlacement(page, proxy)
+      await verifyLab(page)
+    }
+    await verifyVision(page)
   }
-  await verifyVision(page)
-  await page.goto(proxy)
+  if (!process.argv.includes('--vision-only')) await verifyWorkspace(page, proxy)
+  await page.goto(proxy + '/analytics')
   await page.route('**/api/sensors', route => route.fulfill({ json: { dataset: 'METR-LA', count: 0, sensors: [] } }))
   await page.reload()
   await page.getByText(/Using bundled sensor coordinates/).waitFor()

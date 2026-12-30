@@ -1,18 +1,9 @@
-import { useEffect, useState, type RefObject } from 'react'
-import { useOutletContext } from 'react-router'
+import { useEffect, useState } from 'react'
 import { loadForecast } from '../services/forecast'
 import type { ForecastResponse } from '../types/forecast'
 import { loadFrame, loadReplay } from '../services/replay'
 import type { ReplayFrame } from '../types/api'
-import type { PlacementPlan } from '../services/placement'
-import type { Experiment } from '../services/robustness'
-
-export function usePosition() {
-  return useOutletContext<RefObject<{
-    index: number; sensor: number; lead: number; plan?: PlacementPlan
-    lab?: {id: string; experiment: Experiment}
-  }>>()
-}
+import { availabilityAt, remember, usePosition } from './workspace'
 
 export function useReplay(requireForecast = false) {
   const position = usePosition()
@@ -24,7 +15,9 @@ export function useReplay(requireForecast = false) {
   const [speed, setSpeed] = useState(1)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
-  const last = (catalog?.metadata.window_count ?? 1) - 1
+  const failure = position.current.failure
+  const first = failure?.start ?? 0
+  const last = failure ? first + failure.bits.length - 12 : (catalog?.metadata.window_count ?? 1) - 1
   const pending = index !== frame?.window_index
 
   useEffect(() => {
@@ -35,17 +28,18 @@ export function useReplay(requireForecast = false) {
       try {
         const source = catalog ?? await loadReplay(signal)
         const plan = position.current.plan
-        const result = await loadFrame(source.metadata, index, signal, plan)
-        const prediction = await loadForecast(result, signal, plan).catch(error => {
+        const mask = availabilityAt(index, failure)
+        const result = await loadFrame(source.metadata, index, signal, plan, mask)
+        const prediction = await loadForecast(result, signal, plan, mask).catch(error => {
           if (requireForecast) throw error
           return undefined
         })
         if (controller.signal.aborted) return
-        position.current.index = index
+        remember(position, { index })
         setForecast(prediction)
         setCatalog(source)
         setFrame(result)
-        if (index === source.metadata.window_count - 1) setPlaying(false)
+        if (index === (failure ? last : source.metadata.window_count - 1)) setPlaying(false)
       } catch {
         if (!controller.signal.aborted) {
           setPlaying(false)
@@ -55,7 +49,7 @@ export function useReplay(requireForecast = false) {
     }
     const timer = window.setTimeout(fetchFrame, catalog && !playing ? 90 : 0)
     return () => { clearTimeout(timer); controller.abort() }
-  }, [index, attempt, catalog, pending, playing, position, requireForecast])
+  }, [index, attempt, catalog, pending, playing, position, requireForecast, failure, last])
 
   useEffect(() => {
     if (!playing || pending || index >= last) return
@@ -66,7 +60,7 @@ export function useReplay(requireForecast = false) {
   function seek(target: number) {
     setPlaying(false)
     setFailed(false)
-    setIndex(Math.max(0, Math.min(last, target)))
+    setIndex(Math.max(first, Math.min(last, target)))
   }
 
   function toggle() {
@@ -79,6 +73,6 @@ export function useReplay(requireForecast = false) {
     setAttempt(n => n + 1)
   }
 
-  return { catalog, frame, forecast, position, index, last, playing, speed, pending, failed,
-    seek, toggle, setSpeed, retry, reset: () => { seek(0); setSpeed(1) } }
+  return { catalog, frame, forecast, position, index, first, last, playing, speed, pending, failed,
+    seek, toggle, setSpeed, retry, reset: () => { seek(first); setSpeed(1) } }
 }

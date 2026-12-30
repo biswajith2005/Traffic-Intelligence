@@ -5,7 +5,7 @@ import { Link, matchPath, NavLink, Outlet, useLocation, useNavigate } from 'reac
 import { brand, groups, pages } from '../../data/navigation'
 import { IconButton } from '../ui/Controls'
 import { SearchField, Tooltip } from '../ui/Overlays'
-import { DataProvenanceBadge } from '../ui/Display'
+import { useSession } from '../../hooks/workspace'
 
 const preference = 'traffic.sidebar.compact'
 const gallery = import.meta.env.DEV ? { title: 'Design system', path: '/design-system', icon: Layers } : null
@@ -39,7 +39,7 @@ function Brand() {
 }
 
 export function AppShell() {
-  const replayPosition = useRef({ index: 0, sensor: 0, lead: 0 })
+  const replayPosition = useSession()
   const [compact, setCompact] = useState(() => {
     try { return localStorage.getItem(preference) === '1' } catch { return false }
   })
@@ -54,8 +54,10 @@ export function AppShell() {
   useEffect(() => {
     document.title = title + ' | ' + brand
     drawer.current?.close()
+    about.current?.close()
     window.scrollTo(0, 0)
-  }, [title])
+    if (document.activeElement !== document.body) document.getElementById('main')?.focus({ preventScroll: true })
+  }, [title, search])
   useEffect(() => {
     const desktop = matchMedia('(min-width: 64rem)')
     const close = () => drawer.current?.close()
@@ -83,6 +85,7 @@ export function AppShell() {
       <p>Choose a fixed outage preset to hide sensor histories. The percentage on the dial reflects the exact site count. Visible sites may still have missing readings. All models use the same valid validation targets.</p>
       <p>The map plots METR-LA traffic sensors on OpenFreeMap. Sites are simulated camera candidates. Camera installations are unverified. Configured availability does not establish that a reading exists.</p>
       <p>The chart shows speed error in mph. Lower is better. Select a forecast horizon to inspect the comparison. When every input is missing both models use Historical Average.</p>
+      <p>The placement study compares three algorithms over the same validation window. Its masks and sample size differ from the forecast model study. Neither study changes your active inputs until you apply a schedule.</p>
     </dialog>
     <dialog ref={drawer} aria-label="Navigation">
       <div className="row spread"><Brand />
@@ -95,18 +98,16 @@ export function AppShell() {
         <IconButton label="Open navigation" onClick={() => drawer.current?.showModal()}><Menu /></IconButton>
         <div className="heading"><span>{group?.name ?? (current ? 'Development' : 'Workspace')}</span><h1>{title}</h1></div>
         {current?.path === '/' && new URLSearchParams(search).get('mode') === 'replay' ?
-          <Link className="mode snapshot" to="/"><History size={17} />Saved metrics</Link> :
-          current?.path === '/' ?
+          <Link className="mode snapshot" to="/analytics"><History size={17} />Saved metrics</Link> :
+          current?.path === '/analytics' ?
           <button className="mode snapshot" aria-label="About this validation snapshot" onClick={() => about.current?.showModal()}>
             <History size={17} /><span>Validation snapshot</span>
           </button> :
-          current?.path === '/forecasting' || current?.path === '/warnings' ?
-          <Link className="mode snapshot" to="/?mode=replay"><History size={17} />Historical replay</Link> :
-          current?.path === '/placement' || current?.path === '/robustness' ?
+          ['/', '/forecasting', '/warnings', '/placement', '/robustness'].includes(pathname) ?
           <Link className="mode snapshot" to="/?mode=replay"><History size={17} />Historical replay</Link> :
           current?.path === '/monitoring' ? <div className="mode"><History size={17} />Recorded video</div> :
           current?.path === '/system' ? <div className="mode">System metadata</div> :
-          <div className="mode"><span>Data mode</span><DataProvenanceBadge mode="placeholder" /></div>}
+          <div className="mode">Development</div>}
         <SearchField items={routes.map(p => ({ label: p.title, action: () => navigate(p.path) }))} />
       </header>
       <main id="main" tabIndex={-1}><Outlet context={replayPosition} /></main>

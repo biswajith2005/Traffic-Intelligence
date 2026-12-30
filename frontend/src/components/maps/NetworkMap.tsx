@@ -19,9 +19,10 @@ interface Props {
   toolbar?: ReactNode
   onInspect?: (id: string) => void
   activeId?: string
+  historical?: boolean
 }
 
-export function NetworkMap({ sites, toolbar, onInspect, activeId }: Props) {
+export function NetworkMap({ sites, toolbar, onInspect, activeId, historical }: Props) {
   const host = useRef<HTMLElement>(null)
   const { container, map, status, retry } = useNetworkView(sites)
   const [panel, setPanel] = useState<'search' | 'layers' | 'inspect'>()
@@ -32,7 +33,7 @@ export function NetworkMap({ sites, toolbar, onInspect, activeId }: Props) {
   const [expanded, expand] = useState(false)
   const [filters, change] = useState(initial)
   const planning = !!sites[0]?.placement && !sites[0].observation
-  const defaultLayer = planning ? 'placement' : activeId ? 'congestion' : 'availability'
+  const defaultLayer = planning ? 'placement' : activeId && !historical ? 'congestion' : 'availability'
   const [layer, setLayer] = useState<Layer>(defaultLayer)
   const current = sites.find(s => s.id === selected)
   const shown = sites.filter(s => ((layer === 'placement' ? s.enabled : hasInput(s)) ? filters.enabled : filters.hidden) &&
@@ -143,7 +144,7 @@ export function NetworkMap({ sites, toolbar, onInspect, activeId }: Props) {
       else if (expanded) toggleFullscreen()
     }}>
     <div className="atlas-top">
-      <div><h2>{planning ? 'Candidate map' : activeId ? 'Forecast map' : sites[0]?.observation ? 'Historical replay' : 'Sensor network'}</h2>
+      <div><h2>{planning ? 'Candidate map' : activeId && !historical ? 'Forecast map' : sites[0]?.observation ? 'Historical replay' : 'Sensor network'}</h2>
         <p>METR-LA · {sites.length} traffic sensors</p></div>
       <MapControls expanded={expanded} expand={toggleFullscreen}
         browse={() => { setNearby([]); setPanel('search') }}

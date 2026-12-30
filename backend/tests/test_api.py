@@ -37,6 +37,8 @@ def test_merged_workspace(tmp_path, monkeypatch):
         "/api/replay/metadata": {"get"}, "/api/replay/frame": {"post"},
         "/api/forecast": {"post"}, "/api/forecast/export/{file_type}": {"post"},
         "/api/placement/candidates": {"get"}, "/api/placement/optimize": {"post"},
+        "/api/robustness/jobs": {"post"}, "/api/robustness/jobs/{job_id}": {"get"},
+        "/api/robustness/jobs/{job_id}/export/{format}": {"get"},
     }
     with (ROOT / METADATA).open(encoding="utf-8-sig", newline="") as stream:
         expected = [dict(index=int(r["index"]), sensor_id=r["sensor_id"],

@@ -9,5 +9,5 @@ VALIDATION = "data/metr_la/processed/validation.npz"
 TRAIN = "data/metr_la/processed/train.npz"
 SENSOR_COUNT = 207
 SCALER = "data/metr_la/processed/sequences/scaler.npz"
-API_VERSION = "1.3.0"
+API_VERSION = "1.4.0"
 FORECAST_CACHE_SIZE = 16

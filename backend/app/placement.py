@@ -18,6 +18,7 @@ from .schemas import Candidate, Candidates, PlacementMetrics, PlacementPlan, Pla
 previous = sys.modules.get("camera_network")
 sys.modules.setdefault("camera_network", camera_network)
 try:
+    from src import camera_failure_simulation as failures
     from src.optimize_camera_placement import (
         greedy_cost_benefit_selection, random_selection, uniform_spatial_selection,
     )

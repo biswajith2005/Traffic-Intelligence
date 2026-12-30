@@ -5,9 +5,13 @@ import type { ForecastResponse } from '../types/forecast'
 import { loadFrame, loadReplay } from '../services/replay'
 import type { ReplayFrame } from '../types/api'
 import type { PlacementPlan } from '../services/placement'
+import type { Experiment } from '../services/robustness'
 
 export function usePosition() {
-  return useOutletContext<RefObject<{index: number; sensor: number; lead: number; plan?: PlacementPlan}>>()
+  return useOutletContext<RefObject<{
+    index: number; sensor: number; lead: number; plan?: PlacementPlan
+    lab?: {id: string; experiment: Experiment}
+  }>>()
 }
 
 export function useReplay(requireForecast = false) {

@@ -102,7 +102,8 @@ export function AppShell() {
           </button> :
           current?.path === '/forecasting' || current?.path === '/warnings' ?
           <Link className="mode snapshot" to="/?mode=replay"><History size={17} />Historical replay</Link> :
-          current?.path === '/placement' ? <Link className="mode snapshot" to="/?mode=replay"><History size={17} />Historical replay</Link> :
+          current?.path === '/placement' || current?.path === '/robustness' ?
+          <Link className="mode snapshot" to="/?mode=replay"><History size={17} />Historical replay</Link> :
           current?.path === '/system' ? <div className="mode">System metadata</div> :
           <div className="mode"><span>Data mode</span><DataProvenanceBadge mode="placeholder" /></div>}
         <SearchField items={routes.map(p => ({ label: p.title, action: () => navigate(p.path) }))} />

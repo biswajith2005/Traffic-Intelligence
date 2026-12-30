@@ -29,6 +29,11 @@ class ForecastService:
         self._lock = Lock()
         self._cache: OrderedDict[tuple[int, bytes], ForecastResponse] = OrderedDict()
 
+    def predict_batch(self, mph, observed, origins, availability):
+        """Share the hook lock with interactive predictions without caching experiment batches."""
+        with self._lock:
+            return self.stack.predict(mph, observed, self.replay.data.sensor_ids, origins, availability)
+
     def predict(self, request: ForecastRequest) -> ForecastResponse:
         index = request.window_index
         times, mph, mask = self.replay.history(index)

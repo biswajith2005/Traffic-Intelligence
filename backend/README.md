@@ -1,7 +1,7 @@
 # Traffic Intelligence historical replay and forecasting API
 
-Phase 4 connects simulated camera placement to frozen forecasts on historical METR-LA
-validation replay. The browser controls playback. There is no live feed or training service.
+Phase 5 adds validation-only camera failure experiments to simulated placement and frozen
+forecasts. The browser controls historical playback. There is no live feed or training service.
 
 ## Local setup
 
@@ -191,6 +191,122 @@ repeat on all six rows for a sensor. Count decisions once per origin and sensor.
 empty CSV cells. Both downloads use the displayed frame at click time and write no files on the server.
 Reports describe model outputs on previously used development data, not independent performance
 estimates. No hidden or future ground truth is included in the predictions.
+
+## Robustness Lab
+
+Open [Robustness Lab](http://localhost:5173/robustness). The editor starts with the current
+replay index and applied budget, if available. An experiment compares all three algorithms.
+It does not alter the applied plan. Each seed gets its own no-failure reference and each
+requested failure scenario at exactly the same budget and contiguous validation origins.
+The existing placement service supplies its fixed training-derived priorities. The experiment
+uses only validation measurements and frozen parameters. Saved corridor reports stay separate.
+
+### Reproduce the Phase 5 comparison
+
+Use a single backend process. The following PowerShell example starts 90 runs and downloads
+the results to new files in the temporary directory.
+
+```powershell
+$api = 'http://127.0.0.1:8000/api/robustness/jobs'
+$body = @{
+  budget = 5200
+  start = 0
+  windows = 24
+  seeds = @(42,43,44)
+  scenarios = @('single','multiple','important','fixed25','fixed50','fixed75','fixed100','dropout','intermittent')
+} | ConvertTo-Json
+$job = Invoke-RestMethod -Method Post -Uri $api -ContentType application/json -Body $body
+$url = "$api/$($job.id)"
+while ($job.state -eq 'running') {
+  Start-Sleep -Seconds 2
+  $job = Invoke-RestMethod -Uri $url
+}
+if ($job.state -ne 'completed') { throw 'Robustness job failed' }
+foreach ($format in @('json','csv')) {
+  Invoke-WebRequest -UseBasicParsing -Uri "$url/export/$format" -OutFile "$env:TEMP/validation-$($job.id).$format"
+}
+```
+
+POST returns 202. GET by ID includes progress and the completed report. GET export returns
+CSV with one row per method, scenario, seed and group, or JSON with the full experiment,
+timestamps, ordered IDs, deployments and schedules. Each string in `online_bits` is one
+five-minute step from `first_history`. Each character corresponds to the same position in
+`sensor_ids` and 1 means selected and operational. The first origin is row 11.
+
+One background worker accepts one experiment at a time (409 when busy). The latest four
+jobs are kept in memory per process and lost on restart. Unknown or expired IDs return 404.
+The limit is 1–72 contiguous origins within indices 0–3410, two to five distinct seeds,
+and 2,160 origin evaluations including references. The worker uses batches up to eight
+origins under the shared FrozenStack lock. An interactive forecast may wait for a batch.
+
+### Failure model
+
+The adapter reuses Member 3's failure functions with canonical deployed columns. Independent
+of the random placement permutation, the failure seed is the first uint32 from NumPy
+`SeedSequence([seed, 5])`. Each method uses that same draw sequence in deployed-column
+order. The affected geographic IDs can differ. Scenarios start at the beginning of the
+first history and generate one continuous schedule across overlapping windows.
+
+- Single and multiple remove a seeded prefix of deployed sites. The default multiple count
+  is two, capped at deployment size. Fixed outages use the same permutation with nearest
+  integer counts, rounding halves up. Small deployments can round to zero failures.
+- Important removes the highest leave-one-out weighted coverage contributor with the
+  original tie breaking. Each point covers exactly its own sensor.
+- Random dropout independently hides each deployed location with probability
+  `dropout_pct / 100` per step (default 25%). Intermittent uses `burst_pct` (default 4%)
+  per eligible start and `burst_steps` (default eight), with one online step between bursts.
+- An empty deployment always stays offline. No visible genuine observation anywhere in
+  the input hour triggers Historical Average for speed and severity. Other outputs abstain.
+
+### Reading scores
+
+Visible means deployed and online **at the origin**. Hidden includes unselected and failed
+locations. Genuine gaps at online sites remain missing. The observed count measures this
+distinction. For temporal outages a hidden site may have usable older readings. FrozenStack
+combines the external schedule with original masks before encoding. Failure masks never
+filter targets. Compare overall results for matched populations. Subgroup membership changes.
+
+- Speed MAE and RMSE pool valid sensor-horizon pairs over all six leads. Macro F1 averages
+  Low, Medium and High with zero for absent classes. High recall uses genuine High targets.
+- Warning positives use the existing 30-minute onset rule. Known negatives include already
+  High origins so false alerts at those locations count. Unknown outcomes are excluded.
+  Precision uses scored alerts, recall counts missed positives during abstention, and
+  coverage divides decisions by known outcomes. False alarms per 1,000 use known outcomes.
+- The frozen episode evaluator excludes ambiguous boundaries and uncertain onset timing.
+  A detected bounded High run counts once. Lead time uses the earliest valid alert in
+  the evaluated origins. Episode group uses the last available evaluation origin before
+  onset. Repeated alerts are reported separately. Edge episodes can have shorter lookback.
+- Duration MAE in minutes uses completed Medium/High-to-Low durations at the origin.
+  Recovery may occur later in validation beyond the six-step speed horizon. Censored and
+  gap-interrupted durations are excluded, which can bias the reported error.
+- Coverage denominators are genuine speed targets, known warning outcomes and completed
+  durations respectively. Undefined scores are null in JSON and blank in CSV. The UI
+  averages defined per-seed values and reports sample SD. Repeated deterministic placements,
+  overlapping windows and previously used validation data limit generalization.
+
+### Recorded validation example
+
+The [CSV](../outputs/system_integration/phase5/validation.csv) contains 270 rows.
+The [JSON](../outputs/system_integration/phase5/validation.json) includes all 90 schedules.
+The example above evaluates 24 contiguous origins on 23 May 2012 from 08:05 through
+10:00 dataset time, with final speed targets at 10:30. The same 29,268 valid speed
+targets, 4,847 known warning outcomes (328 positives), 120 evaluable severe episodes
+and 2,079 completed duration labels recur across runs. Each placement has 52 deployed
+sites. These counts must not be multiplied by the number of runs to infer sample size.
+
+For 26 failed sites the overall results across seeds 42, 43 and 44 were as follows.
+MAE shows the mean and sample SD. Other columns show means per seed.
+
+| Selection | Speed MAE (mph) | High recall | Episode recall | False alarms | Mean episode lead (min) | Duration MAE (min) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Greedy | 9.76 ± 0.84 | 69.65% | 58.89% | 747.0 | 12.72 | 58.47 |
+| Uniform | 8.00 ± 0.34 | 66.17% | 52.50% | 634.3 | 12.23 | 70.41 |
+| Random | 8.52 ± 0.49 | 68.08% | 50.56% | 715.3 | 12.68 | 64.47 |
+
+Greedy had higher detection and more false alarms. At full outage all methods used
+Historical Average with 8.65 mph MAE and zero warning and duration coverage. Lower
+fallback speed error than some partial deployments warrants further evaluation.
+The short, previously used morning sample cannot establish a preferred deployment.
 
 ## Verification
 

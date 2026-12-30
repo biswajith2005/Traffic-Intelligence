@@ -7,6 +7,7 @@ import { createServer } from 'vite'
 import { verifyReplay } from './verify-replay.mjs'
 import { verifyForecast } from './verify-forecast.mjs'
 import { verifyPlacement } from './verify-placement.mjs'
+import { verifyLab } from './verify-lab.mjs'
 
 const backend = 'http://127.0.0.1:8000'
 const proxy = 'http://127.0.0.1:5173'
@@ -62,6 +63,7 @@ try {
   await verifyReplay(page, proxy)
   await verifyForecast(page, proxy)
   await verifyPlacement(page, proxy)
+  await verifyLab(page)
   await page.goto(proxy)
   await page.route('**/api/sensors', route => route.fulfill({ json: { dataset: 'METR-LA', count: 0, sensors: [] } }))
   await page.reload()

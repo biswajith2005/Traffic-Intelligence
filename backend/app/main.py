@@ -8,6 +8,7 @@ from .config import API_VERSION, ROOT, SCALER, TRAIN, VALIDATION
 from .forecast_api import router as forecast_router
 from .placement_api import optimize, router as placement_router
 from .readiness import inspect_artifacts
+from .robustness_api import Lab, router as robustness_router
 from .schemas import ArtifactIssue, FrameRequest, Health, ReplayFrame, ReplayMetadata, SensorCatalog, SystemInfo
 
 
@@ -45,11 +46,16 @@ def create_app(root: Path = ROOT) -> FastAPI:
             except Exception:
                 logging.getLogger(__name__).exception("Placement initialization failed")
                 info.issues.append(ArtifactIssue(path="placement", reason="unreadable"))
-        yield
+        app.state.lab = Lab(app.state.placement, app.state.forecasting)
+        try:
+            yield
+        finally:
+            app.state.lab.worker.shutdown()
 
     api = FastAPI(title="Traffic Intelligence", version=API_VERSION, lifespan=lifespan)
     api.include_router(forecast_router)
     api.include_router(placement_router)
+    api.include_router(robustness_router)
 
     @api.get("/api/health")
     def health() -> Health:

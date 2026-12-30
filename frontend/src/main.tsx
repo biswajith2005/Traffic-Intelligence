@@ -14,6 +14,7 @@ import { PlaceholderPage } from './pages/PlaceholderPage'
 import './styles/theme.css'
 
 const Gallery = import.meta.env.DEV ? lazy(() => import('./pages/DesignSystem')) : null
+const Monitoring = lazy(() => import('./pages/TrafficMonitoring'))
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -24,6 +25,7 @@ createRoot(document.getElementById('root')!).render(
             {pages.map(page => <Route key={page.path} path={page.path}
               element={page.path === '/' ? <Overview /> :
                 page.path === '/placement' ? <CameraPlacement /> :
+                page.path === '/monitoring' ? <Suspense fallback={<LoadingState />}><Monitoring /></Suspense> :
                 page.path === '/robustness' ? <RobustnessLab /> :
                 page.path === '/forecasting' || page.path === '/warnings' ?
                   <HistoricalReplay key={page.path} view={page.path === '/warnings' ? 'warnings' : 'forecasting'} /> :

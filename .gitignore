@@ -31,3 +31,7 @@ outputs/tracked_traffic.mp4
 
 # Testing cache
 .pytest_cache/
+
+# Isolated vision worker dependencies and per-job outputs
+/backend/.vision/
+/outputs/vision_jobs/

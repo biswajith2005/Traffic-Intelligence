@@ -1,0 +1,68 @@
+.monitor {
+  --edge-line:1px solid var(--color-line);
+  display:grid; gap:16px; grid-template-columns:minmax(0,1fr);
+}
+.monitor p, .monitor small, .monitor label { color:var(--color-muted); font-size:12px; }
+.monitor .panel { padding:clamp(15px, 1.5vw, 24px); min-width:0; }
+.video-source, .video-source label, .recorded-windows, .video-downloads, .video-downloads a {
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap; min-width:0;
+}
+.video-source { justify-content:space-between; padding:0 5px; }
+.monitor select, .clip-fields input, .clip-fields button, .recorded-windows button,
+.video-downloads a, .video-downloads button, .view-output {
+  background:var(--glass); border:var(--edge-line); padding:8px 11px; border-radius:8px;
+  min-height:38px; color:var(--color-ink); font:12px var(--font-mono); max-width:100%; min-width:0;
+}
+.monitor select { cursor:pointer; }
+.video-source select { max-width:min(100%,520px); }
+.monitor-grid { display:grid; grid-template-columns:minmax(0,1fr) clamp(340px,30vw,440px); gap:16px; align-items:start; }
+.monitor .row { flex-wrap:wrap; gap:8px; }
+.monitor-main { display:grid; min-width:0; grid-template-columns:minmax(0,1fr); gap:16px; }
+.video-player p { overflow-wrap:anywhere; }
+.video-matte { background:#181a1b; border-radius:12px; margin:14px 0; overflow:hidden; }
+.video-matte > div { position:relative; margin:auto; }
+.video-matte video { width:100%; height:100%; }
+.roi-preview { position:absolute; border:2px dashed white; box-shadow:0 0 0 999px #0004; pointer-events:none; }
+.recorded-windows button[aria-pressed=true] { background:var(--color-ink); color:white; }
+.recorded-windows span { margin-left:auto; color:var(--color-muted); font:12px var(--font-mono); }
+.video-editor code, .video-metrics code { font-size:12px; }
+.video-editor form { display:grid; gap:12px; margin-top:16px; }
+.clip-fields { display:grid; grid-template-columns:1fr 1fr auto; align-items:end; gap:10px; }
+.clip-fields input { display:block; margin-top:5px; width:100%; }
+.roi-choice { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; }
+.roi-fields { grid-template-columns:repeat(4,1fr); text-transform:capitalize; }
+.video-editor .button { justify-self:start; }
+.video-editor progress { width:100%; accent-color:var(--color-forecast); margin-top:14px; }
+.video-editor .view-output { margin-top:12px; color:var(--color-forecast); }
+.video-totals {
+  display:flex; align-items:center; gap:22px; padding:16px 0; border-block:var(--edge-line);
+  margin:16px 0; color:var(--color-muted); font-size:12px;
+}
+.video-totals strong { display:block; color:var(--color-ink); font:29px var(--font-mono); }
+.video-metrics h3 { font-size:14px; font-weight:700; }
+.vision-bar { display:grid; grid-template-columns:82px 1fr 36px; gap:10px; align-items:center; margin-top:10px; font-size:12px; text-transform:capitalize; }
+.vision-bar > div { background:var(--color-line); height:7px; border-radius:2px; }
+.vision-bar i { background:var(--color-forecast); display:block; height:100%; border-radius:inherit; }
+.vision-bar code { text-align:right; }
+.video-metrics dl {
+  display:grid; grid-template-columns:1fr auto; padding-top:16px; border-top:var(--edge-line);
+  gap:10px 8px; margin:18px 0 12px; font-size:13px;
+}
+.video-metrics dd { font:12px var(--font-mono); text-align:right; }
+.video-metrics p + .row { border-top:var(--edge-line); margin-top:16px; padding-top:14px; }
+.vision-levels { display:flex; border-radius:3px; overflow:hidden; margin:10px 0 5px; height:9px; }
+.vision-levels i[data-level=Low] { background:var(--color-low); }
+.vision-levels i[data-level=Medium] { background:var(--color-medium); }
+.vision-levels i[data-level=High] { background:var(--color-severe); }
+@media(max-width:1100px) {
+  .monitor-grid { grid-template-columns:minmax(0,1fr); }
+}
+@media(max-width:580px) {
+  .monitor-grid, .monitor-main { display:contents; }
+  .video-editor { order:3; }
+  .clip-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .clip-fields button { grid-column:span 2; }
+  .video-metrics dl { font-size:12px; }
+  .recorded-windows span { margin-left:0; }
+  .monitor .video-player select { width:100%; }
+}

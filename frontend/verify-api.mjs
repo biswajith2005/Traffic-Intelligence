@@ -8,6 +8,7 @@ import { verifyReplay } from './verify-replay.mjs'
 import { verifyForecast } from './verify-forecast.mjs'
 import { verifyPlacement } from './verify-placement.mjs'
 import { verifyLab } from './verify-lab.mjs'
+import { verifyVision } from './verify-vision.mjs'
 
 const backend = 'http://127.0.0.1:8000'
 const proxy = 'http://127.0.0.1:5173'
@@ -60,10 +61,13 @@ try {
   assert.equal(await page.locator('.sensor-list button').count(), 207)
   assert.equal(await page.getByText(/Using bundled sensor coordinates/).count(), 0)
   console.log('PASS React system information and sensor directory')
-  await verifyReplay(page, proxy)
-  await verifyForecast(page, proxy)
-  await verifyPlacement(page, proxy)
-  await verifyLab(page)
+  if (!process.argv.includes('--vision-only')) {
+    await verifyReplay(page, proxy)
+    await verifyForecast(page, proxy)
+    await verifyPlacement(page, proxy)
+    await verifyLab(page)
+  }
+  await verifyVision(page)
   await page.goto(proxy)
   await page.route('**/api/sensors', route => route.fulfill({ json: { dataset: 'METR-LA', count: 0, sensors: [] } }))
   await page.reload()

@@ -104,6 +104,7 @@ export function AppShell() {
           <Link className="mode snapshot" to="/?mode=replay"><History size={17} />Historical replay</Link> :
           current?.path === '/placement' || current?.path === '/robustness' ?
           <Link className="mode snapshot" to="/?mode=replay"><History size={17} />Historical replay</Link> :
+          current?.path === '/monitoring' ? <div className="mode"><History size={17} />Recorded video</div> :
           current?.path === '/system' ? <div className="mode">System metadata</div> :
           <div className="mode"><span>Data mode</span><DataProvenanceBadge mode="placeholder" /></div>}
         <SearchField items={routes.map(p => ({ label: p.title, action: () => navigate(p.path) }))} />

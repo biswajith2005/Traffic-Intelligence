@@ -39,6 +39,9 @@ def test_merged_workspace(tmp_path, monkeypatch):
         "/api/placement/candidates": {"get"}, "/api/placement/optimize": {"post"},
         "/api/robustness/jobs": {"post"}, "/api/robustness/jobs/{job_id}": {"get"},
         "/api/robustness/jobs/{job_id}/export/{format}": {"get"},
+        "/api/vision/sources": {"get"}, "/api/vision/sources/{camera_id}/video": {"get"},
+        "/api/vision/sources/{camera_id}/observations": {"get"}, "/api/vision/jobs": {"get", "post"},
+        "/api/vision/jobs/{job_id}": {"get"}, "/api/vision/jobs/{job_id}/files/{kind}": {"get"},
     }
     with (ROOT / METADATA).open(encoding="utf-8-sig", newline="") as stream:
         expected = [dict(index=int(r["index"]), sensor_id=r["sensor_id"],

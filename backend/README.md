@@ -1,7 +1,8 @@
 # Traffic Intelligence historical replay and forecasting API
 
-Phase 5 adds validation-only camera failure experiments to simulated placement and frozen
-forecasts. The browser controls historical playback. There is no live feed or training service.
+Phase 6 adds [Traffic Monitoring](http://localhost:5173/monitoring) for registered recordings
+and isolated computer vision jobs. See [vision setup and observation contract](vision.md).
+Frozen forecasting, placement and robustness continue to use historical METR-LA data separately.
 
 ## Local setup
 
